@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>귤귤 농장 — 방치형 미니게임</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #dff3e4;
+        --bg-2: #bfe8d2;
+        --panel: #ffffff;
+        --panel-2: #f2fbf4;
+        --ink: #17351f;
+        --ink-soft: #4c6a55;
+        --line: #cfe6d4;
+        --orange: #f5820b;
+        --orange-deep: #d96a00;
+        --orange-soft: #fff1df;
+        --leaf: #2e9e4f;
+        --leaf-deep: #1d7a3a;
+        --gold: #f5b301;
+        --sky-top: #aee3f5;
+        --sky-bottom: #e8f9ee;
+        --hill-back: #9fd8a8;
+        --hill-front: #6fbf7d;
+        --shadow: 0 10px 30px rgba(23, 80, 40, .14);
+        --disabled: #b9cdbd;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1f14;
+          --bg-2: #10291a;
+          --panel: #16301f;
+          --panel-2: #1a3824;
+          --ink: #eaf7ec;
+          --ink-soft: #a9c8ae;
+          --line: #285033;
+          --orange: #ff9a2e;
+          --orange-deep: #f5820b;
+          --orange-soft: #3a2a12;
+          --leaf: #4cc96f;
+          --leaf-deep: #37a856;
+          --gold: #ffc93c;
+          --sky-top: #123a4d;
+          --sky-bottom: #173d28;
+          --hill-back: #1e4d2c;
+          --hill-front: #276638;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .4);
+          --disabled: #3d5a44;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif;
+        background: linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+        background-attachment: fixed;
+        color: var(--ink);
+        min-height: 100dvh;
+      }
+      button { font: inherit; color: inherit; cursor: pointer; }
+      button:focus-visible, textarea:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; }
+
+      /* ---------- header ---------- */
+      header.top {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        flex-wrap: wrap; margin-bottom: 14px;
+      }
+      .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+      .brand svg { width: 46px; height: 46px; flex: none; }
+      .brand h1 {
+        font-family: "Jua", sans-serif; font-weight: 400; font-size: 1.9rem;
+        margin: 0; line-height: 1.05; letter-spacing: .01em;
+      }
+      .brand p { margin: 2px 0 0; color: var(--ink-soft); font-size: .9rem; }
+      .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      .chip-btn {
+        border: 1.5px solid var(--line); background: var(--panel); border-radius: 999px;
+        padding: 8px 14px; font-weight: 700; font-size: .9rem; box-shadow: var(--shadow);
+      }
+      .chip-btn:active { transform: translateY(1px); }
+
+      /* ---------- layout ---------- */
+      .layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+      @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+      /* ---------- stage ---------- */
+      .stage-card {
+        background: var(--panel); border: 1.5px solid var(--line); border-radius: 24px;
+        box-shadow: var(--shadow); overflow: hidden;
+      }
+      .bank { padding: 18px 20px 6px; text-align: center; }
+      .bank .amount {
+        font-family: "Jua", sans-serif; font-size: clamp(2.4rem, 8vw, 3.4rem); line-height: 1;
+        color: var(--orange-deep); font-variant-numeric: tabular-nums;
+      }
+      .bank .amount small { font-size: .45em; margin-left: 4px; }
+      .bank .rates { margin-top: 6px; color: var(--ink-soft); font-size: .95rem; font-weight: 600; }
+      .bank .rates b { color: var(--leaf-deep); font-variant-numeric: tabular-nums; }
+      .frenzy-banner {
+        display: none; margin: 10px 20px 0; padding: 8px 12px; border-radius: 12px;
+        background: var(--orange-soft); color: var(--orange-deep); font-weight: 800; text-align: center;
+        border: 1.5px dashed var(--orange);
+      }
+      .frenzy-banner.on { display: block; }
+
+      .stage {
+        position: relative; height: 380px; margin-top: 8px; overflow: hidden;
+        background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 78%);
+        touch-action: manipulation; user-select: none; -webkit-user-select: none;
+      }
+      @media (max-width: 860px) { .stage { height: 340px; } }
+      .cloud {
+        position: absolute; background: rgba(255,255,255,.85); border-radius: 999px;
+        width: 90px; height: 26px; opacity: .8; animation: drift 46s linear infinite;
+      }
+      .cloud::before, .cloud::after {
+        content: ""; position: absolute; background: inherit; border-radius: 50%;
+      }
+      .cloud::before { width: 44px; height: 44px; top: -22px; left: 14px; }
+      .cloud::after { width: 30px; height: 30px; top: -14px; right: 12px; }
+      .cloud.c1 { top: 44px; left: -110px; }
+      .cloud.c2 { top: 96px; left: -160px; transform: scale(.7); animation-duration: 64s; animation-delay: -30s; }
+      @keyframes drift { to { transform: translateX(calc(100vw + 320px)); } }
+      .cloud.c2 { animation-name: drift2; }
+      @keyframes drift2 { to { transform: translateX(calc(100vw + 320px)) scale(.7); } }
+      .hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 150px; display: block; }
+      .orchard-row {
+        position: absolute; left: 0; right: 0; bottom: 14px; display: flex;
+        justify-content: center; gap: 6px; pointer-events: none; padding: 0 10px;
+      }
+      .orchard-row svg { width: 34px; height: 40px; flex: none; }
+      @media (max-width: 480px) { .orchard-row svg { width: 26px; height: 32px; } }
+
+      .big-fruit {
+        position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+        width: 210px; height: 210px; border: none; background: none; padding: 0;
+        border-radius: 50%; -webkit-tap-highlight-color: transparent;
+      }
+      .big-fruit svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 16px 18px rgba(120, 60, 0, .3)); }
+      .big-fruit .fruit-body { transform-origin: 50% 55%; animation: sway 4.5s ease-in-out infinite; }
+      @keyframes sway { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg) translateY(-4px); } }
+      .big-fruit.squash .fruit-body { animation: squash .18s ease-out; }
+      @keyframes squash { 40% { transform: scale(.9, .86); } }
+      .tap-hint {
+        position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%);
+        background: rgba(23, 53, 31, .72); color: #fff; font-weight: 700; font-size: .88rem;
+        padding: 6px 14px; border-radius: 999px; pointer-events: none; white-space: nowrap;
+        transition: opacity .4s;
+      }
+      .float-num {
+        position: absolute; font-family: "Jua", sans-serif; font-size: 1.5rem; color: var(--orange-deep);
+        text-shadow: 0 2px 0 rgba(255,255,255,.8); pointer-events: none; z-index: 5;
+        animation: floatUp 1s ease-out forwards; white-space: nowrap;
+      }
+      @keyframes floatUp {
+        0% { opacity: 0; transform: translate(-50%, 0) scale(.8); }
+        15% { opacity: 1; }
+        100% { opacity: 0; transform: translate(-50%, -84px) scale(1.12); }
+      }
+      .golden {
+        position: absolute; width: 64px; height: 64px; border: none; background: none; padding: 0;
+        z-index: 6; cursor: pointer; animation: goldenPulse 1s ease-in-out infinite;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .golden svg { width: 100%; height: 100%; filter: drop-shadow(0 0 14px rgba(245, 179, 1, .95)); }
+      @keyframes goldenPulse { 0%,100% { transform: scale(1) rotate(-4deg); } 50% { transform: scale(1.14) rotate(4deg); } }
+
+      .season { padding: 14px 20px 18px; border-top: 1.5px solid var(--line); background: var(--panel-2); }
+      .season .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+      .season h2 { font-family: "Jua", sans-serif; font-weight: 400; font-size: 1.15rem; margin: 0; }
+      .season .seed-count { font-weight: 800; color: var(--leaf-deep); }
+      .season p { margin: 6px 0 10px; color: var(--ink-soft); font-size: .9rem; line-height: 1.5; }
+      .progress { height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; }
+      .progress > div { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--leaf), var(--gold)); transition: width .5s ease; }
+      .season .progress-label { font-size: .82rem; color: var(--ink-soft); margin-top: 6px; font-variant-numeric: tabular-nums; }
+      .prestige-btn {
+        margin-top: 12px; width: 100%; border: none; border-radius: 14px; padding: 13px;
+        background: linear-gradient(180deg, var(--leaf), var(--leaf-deep)); color: #fff;
+        font-weight: 800; font-size: 1rem; box-shadow: var(--shadow);
+      }
+      .prestige-btn:disabled { background: var(--disabled); cursor: not-allowed; box-shadow: none; }
+
+      /* ---------- shop ---------- */
+      .shop-card {
+        background: var(--panel); border: 1.5px solid var(--line); border-radius: 24px;
+        box-shadow: var(--shadow); overflow: hidden;
+      }
+      .tabs { display: flex; border-bottom: 1.5px solid var(--line); }
+      .tabs button {
+        flex: 1; border: none; background: none; padding: 14px 6px; font-weight: 800;
+        font-size: 1rem; color: var(--ink-soft); position: relative;
+      }
+      .tabs button[aria-selected="true"] { color: var(--orange-deep); }
+      .tabs button[aria-selected="true"]::after {
+        content: ""; position: absolute; left: 18%; right: 18%; bottom: -1.5px; height: 3.5px;
+        border-radius: 3px; background: var(--orange);
+      }
+      .tabs .badge {
+        display: inline-block; min-width: 20px; padding: 0 5px; margin-left: 5px; border-radius: 999px;
+        background: var(--orange); color: #fff; font-size: .75rem; line-height: 20px; vertical-align: 2px;
+      }
+      .buy-toggle { display: flex; gap: 6px; padding: 12px 14px 4px; align-items: center; }
+      .buy-toggle span { font-size: .88rem; font-weight: 700; color: var(--ink-soft); margin-right: 2px; }
+      .buy-toggle button {
+        border: 1.5px solid var(--line); background: var(--panel-2); border-radius: 999px;
+        padding: 6px 16px; font-weight: 800;
+      }
+      .buy-toggle button[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #fff; }
+      .list { padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+      .item {
+        display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+        border: 1.5px solid var(--line); background: var(--panel-2); border-radius: 16px;
+        padding: 10px 12px; transition: border-color .15s, transform .05s;
+      }
+      .item:not(:disabled):hover { border-color: var(--orange); }
+      .item:not(:disabled):active { transform: scale(.99); }
+      .item:disabled { opacity: .55; cursor: not-allowed; }
+      .item .icon {
+        width: 48px; height: 48px; flex: none; border-radius: 14px; display: grid; place-items: center;
+        background: var(--orange-soft);
+      }
+      .item .icon svg { width: 30px; height: 30px; }
+      .item .info { flex: 1; min-width: 0; }
+      .item .name { font-weight: 800; font-size: 1rem; display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+      .item .owned { font-family: "Jua", sans-serif; color: var(--leaf-deep); font-size: 1.05rem; }
+      .item .desc { color: var(--ink-soft); font-size: .85rem; margin-top: 2px; line-height: 1.4; }
+      .item .cost {
+        flex: none; text-align: right; font-weight: 800; color: var(--orange-deep);
+        font-variant-numeric: tabular-nums; font-size: .98rem; line-height: 1.35;
+      }
+      .item .cost small { display: block; color: var(--ink-soft); font-weight: 600; font-size: .78rem; }
+      .empty-note { padding: 22px 16px; text-align: center; color: var(--ink-soft); line-height: 1.6; }
+
+      .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; }
+      .stat { background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; }
+      .stat .k { font-size: .82rem; color: var(--ink-soft); font-weight: 700; }
+      .stat .v { font-family: "Jua", sans-serif; font-size: 1.35rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
+      .ach-head { padding: 6px 16px 0; font-family: "Jua", sans-serif; font-size: 1.1rem; }
+      .ach { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--panel-2); }
+      .ach .medal { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--line); }
+      .ach.done .medal { background: var(--gold); }
+      .ach .medal svg { width: 22px; height: 22px; }
+      .ach .t { font-weight: 800; }
+      .ach .d { color: var(--ink-soft); font-size: .85rem; }
+      .ach.locked { opacity: .55; }
+
+      .save-box { padding: 4px 14px 16px; }
+      .save-box p { color: var(--ink-soft); font-size: .88rem; line-height: 1.55; margin: 8px 0 10px; }
+      .save-box textarea {
+        width: 100%; min-height: 64px; border: 1.5px solid var(--line); border-radius: 12px;
+        background: var(--panel-2); color: var(--ink); padding: 10px; font-size: .8rem;
+        font-family: ui-monospace, monospace; resize: vertical; word-break: break-all;
+      }
+      .save-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+      .btn {
+        border: none; border-radius: 12px; padding: 11px 18px; font-weight: 800;
+        background: var(--orange); color: #fff; flex: 1; min-width: 120px;
+      }
+      .btn.secondary { background: var(--panel-2); color: var(--ink); border: 1.5px solid var(--line); }
+      .btn.danger { background: none; color: #c0392b; border: 1.5px solid #e5b4ae; flex: none; }
+      @media (prefers-color-scheme: dark) { .btn.danger { color: #ff9d94; border-color: #6e3a35; } }
+
+      footer.note { text-align: center; color: var(--ink-soft); font-size: .85rem; margin-top: 18px; line-height: 1.6; }
+
+      /* ---------- toast & modal ---------- */
+      .toasts {
+        position: fixed; left: 50%; transform: translateX(-50%); z-index: 50;
+        bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(92vw, 440px);
+        pointer-events: none;
+      }
+      .toast {
+        background: var(--ink); color: var(--panel); font-weight: 700; font-size: .94rem;
+        padding: 12px 18px; border-radius: 14px; box-shadow: var(--shadow); text-align: center;
+        animation: toastIn .3s ease-out; line-height: 1.45; max-width: 100%;
+      }
+      .toast.out { opacity: 0; transition: opacity .4s; }
+      @keyframes toastIn { from { opacity: 0; transform: translateY(12px); } }
+      .modal-back {
+        position: fixed; inset: 0; background: rgba(10, 30, 16, .55); z-index: 60;
+        display: none; place-items: center; padding: 18px;
+      }
+      .modal-back.on { display: grid; }
+      .modal {
+        background: var(--panel); border-radius: 20px; padding: 24px; max-width: 420px; width: 100%;
+        box-shadow: var(--shadow);
+      }
+      .modal h2 { font-family: "Jua", sans-serif; font-weight: 400; margin: 0 0 10px; font-size: 1.45rem; }
+      .modal p { color: var(--ink-soft); line-height: 1.6; margin: 0 0 18px; }
+      .modal p b { color: var(--orange-deep); }
+      .modal .row { display: flex; gap: 8px; }
+      [hidden] { display: none !important; }
+      @media (prefers-reduced-motion: reduce) {
+        .cloud, .big-fruit .fruit-body, .golden { animation: none; }
+        .float-num { animation-duration: .01s; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="38" r="22" fill="#f5820b"/><circle cx="32" cy="38" r="22" fill="none" stroke="#d96a00" stroke-width="3"/><path d="M32 17c0-5 3-8 8-9-1 5-4 8-8 9Z" fill="#2e9e4f"/><rect x="30.5" y="12" width="3" height="7" rx="1.5" fill="#7a4a21"/><circle cx="24" cy="31" r="2" fill="#ffb25e"/><circle cx="40" cy="45" r="2" fill="#ffb25e"/><circle cx="27" cy="48" r="1.6" fill="#ffb25e"/></svg>
+          <div>
+            <h1>귤귤 농장</h1>
+            <p>귤을 눌러 수확하고, 시설을 사서 가만히 있어도 귤이 쌓이는 방치형 게임</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="chip-btn" id="soundBtn" aria-pressed="false">소리 켜기</button>
+          <button type="button" class="chip-btn" id="howBtn">노는 법</button>
+        </div>
+      </header>
+
+      <div class="layout">
+        <!-- ===== stage ===== -->
+        <section class="stage-card" aria-label="농장">
+          <div class="bank">
+            <div class="amount"><span id="bankAmount">0</span><small>귤</small></div>
+            <div class="rates">초당 <b id="rateAmount">0</b>귤 · 클릭당 <b id="clickAmount">1</b>귤</div>
+          </div>
+          <div class="frenzy-banner" id="frenzyBanner" role="status"></div>
+
+          <div class="stage" id="stage">
+            <div class="cloud c1" aria-hidden="true"></div>
+            <div class="cloud c2" aria-hidden="true"></div>
+            <svg class="hills" viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 70 Q150 10 320 55 T600 45 V150 H0 Z" fill="var(--hill-back)"/>
+              <path d="M0 105 Q180 55 360 90 T600 85 V150 H0 Z" fill="var(--hill-front)"/>
+            </svg>
+            <div class="orchard-row" id="orchardRow" aria-hidden="true"></div>
+            <button type="button" class="big-fruit" id="bigFruit" aria-label="귤 수확하기">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <g class="fruit-body">
+                  <path d="M100 42c2-16 12-26 30-28-2 16-13 26-30 28Z" fill="#2e9e4f"/>
+                  <path d="M100 42c-2-13-10-21-24-23 2 13 10 21 24 23Z" fill="#37b75c"/>
+                  <rect x="96" y="34" width="8" height="20" rx="4" fill="#7a4a21"/>
+                  <circle cx="100" cy="118" r="72" fill="#f5820b"/>
+                  <circle cx="100" cy="118" r="72" fill="none" stroke="#d96a00" stroke-width="5"/>
+                  <ellipse cx="72" cy="88" rx="20" ry="13" fill="#ffa63d" transform="rotate(-24 72 88)"/>
+                  <g fill="#e06f00" opacity=".55">
+                    <circle cx="66" cy="126" r="3.4"/><circle cx="92" cy="152" r="3.4"/>
+                    <circle cx="126" cy="140" r="3.4"/><circle cx="140" cy="104" r="3.4"/>
+                    <circle cx="108" cy="96" r="3"/><circle cx="80" cy="166" r="3"/>
+                    <circle cx="148" cy="130" r="2.8"/><circle cx="56" cy="102" r="2.8"/>
+                  </g>
+                  <circle cx="84" cy="116" r="5" fill="#5b3410"/>
+                  <circle cx="118" cy="116" r="5" fill="#5b3410"/>
+                  <path d="M92 132q9 8 18 0" fill="none" stroke="#5b3410" stroke-width="4.5" stroke-linecap="round"/>
+                  <circle cx="68" cy="130" r="7" fill="#ff9d5c" opacity=".8"/>
+                  <circle cx="134" cy="130" r="7" fill="#ff9d5c" opacity=".8"/>
+                </g>
+              </svg>
+            </button>
+            <div class="tap-hint" id="tapHint">귤을 눌러 수확하세요</div>
+          </div>
+
+          <div class="season">
+            <div class="row">
+              <h2>새 시즌 (환생)</h2>
+              <span class="seed-count" id="seedCount">씨앗 0개 · 생산 +0%</span>
+            </div>
+            <p>이번 시즌에 모은 귤이 많을수록 씨앗을 많이 받아요. 씨앗 1개마다 모든 생산이 영구히 10% 늘지만, 귤과 시설은 처음부터 다시 시작해요.</p>
+            <div class="progress" aria-hidden="true"><div id="seasonBar"></div></div>
+            <div class="progress-label" id="seasonLabel"></div>
+            <button type="button" class="prestige-btn" id="prestigeBtn" disabled>새 시즌 시작하기</button>
+          </div>
+        </section>
+
+        <!-- ===== shop ===== -->
+        <section class="shop-card" aria-label="상점과 기록">
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" id="tab-gen" aria-selected="true">시설</button>
+            <button type="button" role="tab" id="tab-up" aria-selected="false">업그레이드<span class="badge" id="upBadge" hidden>0</span></button>
+            <button type="button" role="tab" id="tab-rec" aria-selected="false">기록</button>
+          </div>
+
+          <div id="panel-gen">
+            <div class="buy-toggle" role="group" aria-label="구매 수량">
+              <span>한 번에</span>
+              <button type="button" data-qty="1" aria-pressed="true">1개</button>
+              <button type="button" data-qty="10" aria-pressed="false">10개</button>
+              <button type="button" data-qty="max" aria-pressed="false">최대</button>
+            </div>
+            <div class="list" id="genList"></div>
+          </div>
+
+          <div id="panel-up" hidden>
+            <div class="list" id="upList" style="padding-top:14px"></div>
+          </div>
+
+          <div id="panel-rec" hidden>
+            <div class="stat-grid" id="statGrid"></div>
+            <div class="ach-head">업적 <span id="achCount"></span></div>
+            <div class="list" id="achList"></div>
+            <div class="ach-head">저장 코드</div>
+            <div class="save-box">
+              <p>진행 상황은 이 화면을 열어 둔 동안만 유지돼요. 아래 코드를 복사해 두면, 다음에 붙여넣어 이어서 할 수 있어요.</p>
+              <textarea id="saveCode" aria-label="저장 코드" placeholder="여기에 저장 코드를 붙여넣고 불러오기를 누르세요" spellcheck="false"></textarea>
+              <div class="save-actions">
+                <button type="button" class="btn" id="exportBtn">내 코드 복사</button>
+                <button type="button" class="btn secondary" id="importBtn">불러오기</button>
+                <button type="button" class="btn danger" id="resetBtn">처음부터</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="note">가끔 나타나는 황금귤을 누르면 보너스를 받아요. 시설을 많이 살수록 과수원이 풍성해져요.</footer>
+    </div>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <div class="modal-back" id="modalBack">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <h2 id="modalTitle"></h2>
+        <p id="modalBody"></p>
+        <div class="row">
+          <button type="button" class="btn secondary" id="modalCancel">취소</button>
+          <button type="button" class="btn" id="modalOk">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+
+      /* ================= data ================= */
+      var ICONS = {
+        sprout: '<svg viewBox="0 0 48 48" fill="none" stroke="#2e9e4f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 42V26"/><path d="M24 26C24 17 18 12 9 12c0 9 6 14 15 14Z" fill="#bfe8c9"/><path d="M24 22c0-8 5-13 14-13 0 8-5 13-14 13Z" fill="#8fd79e"/></svg>',
+        farmer: '<svg viewBox="0 0 48 48" fill="none" stroke="#d96a00" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22c5-2 27-2 32 0-3 3-9 4-16 4S11 25 8 22Z" fill="#ffd98a"/><path d="M16 21c0-6 3-10 8-10s8 4 8 10" fill="#ffe9b8"/><circle cx="24" cy="34" r="7" fill="#fff1df"/><path d="M20 34h.01M28 34h.01" stroke-width="4"/></svg>',
+        cart: '<svg viewBox="0 0 48 48" fill="none" stroke="#8a5a2b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16h34l-4 16H12Z" fill="#e8c491"/><path d="M14 16l3 16M24 16v16M34 16l-3 16"/><circle cx="16" cy="39" r="4" fill="#fff1df"/><circle cx="33" cy="39" r="4" fill="#fff1df"/><circle cx="18" cy="11" r="5" fill="#f5820b" stroke="#d96a00"/><circle cx="30" cy="10" r="5" fill="#f5820b" stroke="#d96a00"/></svg>',
+        tree: '<svg viewBox="0 0 48 48" fill="none" stroke="#1d7a3a" stroke-width="3.4" stroke-linecap="round"><path d="M24 44V30" stroke="#7a4a21"/><circle cx="24" cy="19" r="14" fill="#8fd79e"/><circle cx="17" cy="16" r="3.4" fill="#f5820b" stroke="#d96a00" stroke-width="2"/><circle cx="29" cy="13" r="3.4" fill="#f5820b" stroke="#d96a00" stroke-width="2"/><circle cx="26" cy="24" r="3.4" fill="#f5820b" stroke="#d96a00" stroke-width="2"/></svg>',
+        orchard: '<svg viewBox="0 0 48 48" fill="none" stroke="#1d7a3a" stroke-width="3.2" stroke-linecap="round"><path d="M13 44v-9M35 44v-9" stroke="#7a4a21"/><circle cx="13" cy="26" r="10" fill="#8fd79e"/><circle cx="35" cy="26" r="10" fill="#6fbf7d"/><circle cx="24" cy="15" r="10" fill="#a8e2b4"/><circle cx="11" cy="24" r="2.8" fill="#f5820b" stroke="none"/><circle cx="36" cy="23" r="2.8" fill="#f5820b" stroke="none"/><circle cx="24" cy="14" r="2.8" fill="#f5820b" stroke="none"/></svg>',
+        factory: '<svg viewBox="0 0 48 48" fill="none" stroke="#5b7a8c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 42V24l12 7v-7l12 7V14h8v28Z" fill="#d7e6ee"/><path d="M34 8h4M36 8v6"/><circle cx="15" cy="36" r="3" fill="#f5820b" stroke="#d96a00" stroke-width="2"/><circle cx="26" cy="36" r="3" fill="#f5820b" stroke="#d96a00" stroke-width="2"/></svg>',
+        drone: '<svg viewBox="0 0 48 48" fill="none" stroke="#4a6fa5" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="9" cy="10" rx="7" ry="2.6" fill="#c9dcf2"/><ellipse cx="39" cy="10" rx="7" ry="2.6" fill="#c9dcf2"/><path d="M13 14l6 6M35 14l-6 6"/><rect x="16" y="19" width="16" height="11" rx="5" fill="#e3eefb"/><circle cx="24" cy="24.5" r="3" fill="#f5820b" stroke="#d96a00" stroke-width="2"/><path d="M20 34v5M28 34v5M17 42h14"/></svg>',
+        rocket: '<svg viewBox="0 0 48 48" fill="none" stroke="#c0392b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4c7 6 10 14 10 24l-10 6-10-6c0-10 3-18 10-24Z" fill="#fde3df"/><circle cx="24" cy="19" r="5" fill="#f5820b" stroke="#d96a00" stroke-width="2.4"/><path d="M14 30c-4 2-6 6-6 11l7-3M34 30c4 2 6 6 6 11l-7-3"/><path d="M20 40c1 3 7 3 8 0" stroke="#f5b301"/></svg>',
+        glove: '<svg viewBox="0 0 48 48" fill="none" stroke="#d96a00" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 42V20a4 4 0 0 1 8 0V12a4 4 0 0 1 8 0v14c4-3 8-1 8 4 0 8-6 12-13 12Z" fill="#fff1df"/><path d="M16 42h14"/></svg>',
+        scissors: '<svg viewBox="0 0 48 48" fill="none" stroke="#f5b301" stroke-width="3.4" stroke-linecap="round"><circle cx="13" cy="36" r="6"/><circle cx="13" cy="13" r="6"/><path d="M18 31 40 10M18 18l22 21"/></svg>',
+        gem: '<svg viewBox="0 0 48 48" fill="none" stroke="#3aa6c9" stroke-width="3.4" stroke-linejoin="round"><path d="M14 8h20l8 12-18 22L6 20Z" fill="#d9f2fb"/><path d="M6 20h36M14 8l10 12L34 8M24 20v22"/></svg>',
+        fertilizer: '<svg viewBox="0 0 48 48" fill="none" stroke="#8a5a2b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 16h22l3 26H10Z" fill="#f3e2c7"/><path d="M13 16c3-5 19-5 22 0"/><path d="M24 36v-9M24 27c0-5-4-8-9-8 0 5 4 8 9 8ZM24 25c0-4 3-7 8-7 0 4-3 7-8 7Z" stroke="#2e9e4f"/></svg>',
+        sprinkler: '<svg viewBox="0 0 48 48" fill="none" stroke="#3aa6c9" stroke-width="3.4" stroke-linecap="round"><path d="M24 44V26"/><path d="M14 44h20"/><path d="M24 26c-6 0-10-4-11-10M24 26c6 0 10-4 11-10M24 26V12"/><path d="M10 10l2 3M38 10l-2 3M24 6v3" stroke-dasharray="0.1 6"/></svg>',
+        greenhouse: '<svg viewBox="0 0 48 48" fill="none" stroke="#2e9e4f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 42V26a18 18 0 0 1 36 0v16Z" fill="#dff5e6"/><path d="M24 8v34M10 42a18 18 0 0 1 28 0"/><circle cx="24" cy="32" r="5" fill="#f5820b" stroke="#d96a00" stroke-width="2.4"/></svg>',
+        sun: '<svg viewBox="0 0 48 48" fill="none" stroke="#f5b301" stroke-width="3.6" stroke-linecap="round"><circle cx="24" cy="24" r="9" fill="#ffe9a8"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4"/></svg>',
+        medal: '<svg viewBox="0 0 48 48" fill="none" stroke="#7a4a21" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="30" r="12" fill="#ffe9a8"/><path d="M17 20 12 5h9l3 8 3-8h9l-5 15"/><path d="M24 24l2 4 4.4.6-3.2 3.1.8 4.4-4-2.1-4 2.1.8-4.4-3.2-3.1L22 28Z" fill="#f5b301" stroke="none"/></svg>'
+      };
+
+      var GENERATORS = [
+        { id: "sprout",  name: "새싹",       icon: "sprout",  cost: 15,      rate: 0.3,   desc: "조그만 새싹이 귤을 조금씩 맺어요." },
+        { id: "farmer",  name: "꼬마 농부",  icon: "farmer",  cost: 100,     rate: 1.6,   desc: "부지런한 꼬마 농부가 수확을 도와요." },
+        { id: "cart",    name: "귤 수레",    icon: "cart",    cost: 650,     rate: 9,     desc: "수레 가득 귤을 실어 나릅니다." },
+        { id: "tree",    name: "귤나무",     icon: "tree",    cost: 3200,    rate: 45,    desc: "튼튼한 귤나무 한 그루가 열매를 쏟아내요." },
+        { id: "orchard", name: "과수원",     icon: "orchard", cost: 16000,   rate: 230,   desc: "귤나무가 줄지어 선 과수원이에요." },
+        { id: "factory", name: "착즙 공장",  icon: "factory", cost: 85000,   rate: 1150,  desc: "귤을 짜고 포장까지 한 번에 해요." },
+        { id: "drone",   name: "수확 드론",  icon: "drone",   cost: 460000,  rate: 6200,  desc: "하늘에서 익은 귤만 골라 따요." },
+        { id: "rocket",  name: "귤 로켓",    icon: "rocket",  cost: 2600000, rate: 34000, desc: "우주 농장에서 귤을 실어 옵니다." }
+      ];
+      var GROWTH = 1.15;
+
+      var UPGRADES = [
+        { id: "glove1", name: "튼튼한 장갑", icon: "glove", cost: 250, kind: "click", mult: 2,
+          desc: "클릭 수확량 2배", reqText: "귤 100개 수확", req: function (s) { return s.total >= 100; } },
+        { id: "fert1", name: "유기농 비료", icon: "fertilizer", cost: 1200, kind: "global", mult: 2,
+          desc: "모든 시설 생산 2배", reqText: "귤 600개 수확", req: function (s) { return s.total >= 600; } },
+        { id: "glove2", name: "황금 가위", icon: "scissors", cost: 6000, kind: "click", mult: 2,
+          desc: "클릭 수확량 2배", reqText: "클릭 150번", req: function (s) { return s.clicks >= 150; } },
+        { id: "sprinkler", name: "자동 스프링클러", icon: "sprinkler", cost: 30000, kind: "global", mult: 2,
+          desc: "모든 시설 생산 2배", reqText: "귤 15,000개 수확", req: function (s) { return s.total >= 15000; } },
+        { id: "sunlamp", name: "인공 태양등", icon: "sun", cost: 180000, kind: "global", mult: 2,
+          desc: "모든 시설 생산 2배", reqText: "귤 90,000개 수확", req: function (s) { return s.total >= 90000; } },
+        { id: "glove3", name: "다이아 장갑", icon: "gem", cost: 250000, kind: "click", mult: 3,
+          desc: "클릭 수확량 3배", reqText: "클릭 600번", req: function (s) { return s.clicks >= 600; } },
+        { id: "greenhouse", name: "스마트 온실", icon: "greenhouse", cost: 1200000, kind: "global", mult: 2,
+          desc: "모든 시설 생산 2배", reqText: "귤 600,000개 수확", req: function (s) { return s.total >= 600000; } },
+        { id: "goldtree", name: "전설의 황금귤나무", icon: "tree", cost: 8000000, kind: "global", mult: 3,
+          desc: "모든 시설 생산 3배", reqText: "귤 400만 개 수확", req: function (s) { return s.total >= 4000000; } }
+      ];
+
+      var ACHIEVEMENTS = [
+        { id: "a1", name: "첫 수확", desc: "귤 1개 수확", check: function (s) { return s.total >= 1; } },
+        { id: "a2", name: "귤 부자 입문", desc: "귤 1,000개 수확", check: function (s) { return s.total >= 1000; } },
+        { id: "a3", name: "과수원 주인", desc: "귤 10만 개 수확", check: function (s) { return s.total >= 100000; } },
+        { id: "a4", name: "귤 재벌", desc: "귤 1,000만 개 수확", check: function (s) { return s.total >= 10000000; } },
+        { id: "a5", name: "손이 빠른 농부", desc: "클릭 300번", check: function (s) { return s.clicks >= 300; } },
+        { id: "a6", name: "시설 25개", desc: "시설 합계 25개 보유", check: function (s) { return totalOwned(s) >= 25; } },
+        { id: "a7", name: "시설 100개", desc: "시설 합계 100개 보유", check: function (s) { return totalOwned(s) >= 100; } },
+        { id: "a8", name: "황금귤 사냥꾼", desc: "황금귤 3번 잡기", check: function (s) { return s.goldenClicks >= 3; } },
+        { id: "a9", name: "새 시즌의 시작", desc: "새 시즌 1번 시작", check: function (s) { return s.prestiges >= 1; } }
+      ];
+
+      var SEED_BASE = 50000; // 이번 시즌 수확량 기준 씨앗 계산
+
+      /* ================= state ================= */
+      function freshState() {
+        return {
+          bank: 0, total: 0, totalRun: 0, clicks: 0, goldenClicks: 0,
+          owned: {}, upgrades: [], achievements: [],
+          seeds: 0, prestiges: 0, playSeconds: 0
+        };
+      }
+      var state = freshState();
+      var buyQty = 1; // 1 | 10 | "max"
+      var frenzyUntil = 0;
+      var soundOn = false;
+      var audioCtx = null;
+
+      /* ================= helpers ================= */
+      var UNITS = ["", "만", "억", "조", "경", "해", "자", "양"];
+      function fmt(n) {
+        if (!isFinite(n)) return "∞";
+        if (n < 10000) return Math.floor(n).toLocaleString("ko-KR");
+        var u = 0;
+        while (n >= 10000 && u < UNITS.length - 1) { n /= 10000; u++; }
+        var s = n >= 100 ? n.toFixed(0) : n >= 10 ? trimNum(n.toFixed(1)) : trimNum(n.toFixed(2));
+        return s + UNITS[u];
+      }
+      function fmtRate(n) {
+        if (n < 100) return trimNum(n.toFixed(1));
+        return fmt(n);
+      }
+      function trimNum(s) { return s.replace(/\.?0+$/, ""); }
+      function $(id) { return document.getElementById(id); }
+
+      function totalOwned(s) {
+        var t = 0;
+        for (var k in s.owned) t += s.owned[k] || 0;
+        return t;
+      }
+      function multOf(kind) {
+        var m = 1;
+        UPGRADES.forEach(function (u) {
+          if (u.kind === kind && state.upgrades.indexOf(u.id) >= 0) m *= u.mult;
+        });
+        return m;
+      }
+      function seedMult() { return 1 + state.seeds * 0.1; }
+      function frenzyMult() { return Date.now() < frenzyUntil ? 3 : 1; }
+      function baseRate() {
+        var r = 0;
+        GENERATORS.forEach(function (g) { r += (state.owned[g.id] || 0) * g.rate; });
+        return r * multOf("global") * seedMult();
+      }
+      function currentRate() { return baseRate() * frenzyMult(); }
+      function clickValue() { return multOf("click") * seedMult() * frenzyMult(); }
+      function seedsForRun(totalRun) { return Math.floor(Math.sqrt(totalRun / SEED_BASE)); }
+      function nextSeedAt(seeds) { return SEED_BASE * (seeds + 1) * (seeds + 1); }
+
+      function bulkCost(gen, owned, qty) {
+        var first = gen.cost * Math.pow(GROWTH, owned);
+        return first * (Math.pow(GROWTH, qty) - 1) / (GROWTH - 1);
+      }
+      function maxAffordable(gen, owned, bank) {
+        var first = gen.cost * Math.pow(GROWTH, owned);
+        if (bank < first) return 0;
+        var n = Math.floor(Math.log(1 + bank * (GROWTH - 1) / first) / Math.log(GROWTH));
+        while (n > 0 && bulkCost(gen, owned, n) > bank) n--;
+        while (bulkCost(gen, owned, n + 1) <= bank) n++;
+        return n;
+      }
+
+      function toast(msg) {
+        var box = $("toasts");
+        var el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(function () {
+          el.classList.add("out");
+          setTimeout(function () { el.remove(); }, 450);
+        }, 3400);
+        while (box.children.length > 3) box.firstChild.remove();
+      }
+
+      function beep(freq, dur, type) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type || "sine"; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(); o.stop(audioCtx.currentTime + dur);
+        } catch (e) { /* 소리는 없어도 게임은 계속 */ }
+      }
+
+      /* ================= modal ================= */
+      var modalCb = null;
+      function openModal(title, bodyHtml, okText, cb) {
+        $("modalTitle").textContent = title;
+        $("modalBody").innerHTML = bodyHtml;
+        $("modalOk").textContent = okText || "확인";
+        $("modalCancel").hidden = !cb;
+        modalCb = cb || null;
+        $("modalBack").classList.add("on");
+        $("modalOk").focus();
+      }
+      function closeModal() { $("modalBack").classList.remove("on"); modalCb = null; }
+      $("modalCancel").addEventListener("click", closeModal);
+      $("modalOk").addEventListener("click", function () {
+        var cb = modalCb; closeModal(); if (cb) cb();
+      });
+      $("modalBack").addEventListener("click", function (e) { if (e.target === this) closeModal(); });
+
+      /* ================= rendering ================= */
+      var genButtons = {};
+      function buildGenList() {
+        var list = $("genList");
+        list.innerHTML = "";
+        genButtons = {};
+        GENERATORS.forEach(function (g) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "item";
+          btn.innerHTML =
+            '<span class="icon">' + ICONS[g.icon] + "</span>" +
+            '<span class="info"><span class="name">' + g.name +
+            ' <span class="owned" data-owned></span></span>' +
+            '<span class="desc">' + g.desc + "<br>개당 초당 " + fmtRate(g.rate * multOf("global") * seedMult()) + "귤</span></span>" +
+            '<span class="cost"><span data-cost></span><small data-qty></small></span>';
+          btn.addEventListener("click", function () { buyGenerator(g); });
+          list.appendChild(btn);
+          genButtons[g.id] = btn;
+        });
+      }
+
+      function renderGenerators() {
+        GENERATORS.forEach(function (g) {
+          var btn = genButtons[g.id];
+          if (!btn) return;
+          var owned = state.owned[g.id] || 0;
+          var qty = buyQty === "max" ? Math.max(1, maxAffordable(g, owned, state.bank)) : buyQty;
+          var cost = bulkCost(g, owned, qty);
+          btn.querySelector("[data-owned]").textContent = owned > 0 ? "× " + owned : "";
+          btn.querySelector("[data-cost]").textContent = fmt(Math.ceil(cost)) + "귤";
+          btn.querySelector("[data-qty]").textContent = qty > 1 ? qty + "개 구매" : "";
+          btn.disabled = state.bank < cost;
+          btn.setAttribute("aria-label", g.name + " " + qty + "개, " + fmt(Math.ceil(cost)) + "귤");
+        });
+      }
+
+      function availableUpgrades() {
+        return UPGRADES.filter(function (u) {
+          return state.upgrades.indexOf(u.id) < 0 && u.req(state);
+        });
+      }
+      var lastUpKey = "";
+      function renderUpgrades(force) {
+        var avail = availableUpgrades();
+        var bought = UPGRADES.filter(function (u) { return state.upgrades.indexOf(u.id) >= 0; });
+        var key = avail.map(function (u) { return u.id; }).join(",") + "|" +
+                  bought.map(function (u) { return u.id; }).join(",") + "|" +
+                  avail.map(function (u) { return state.bank >= u.cost ? 1 : 0; }).join("");
+        var badge = $("upBadge");
+        var affordable = avail.filter(function (u) { return state.bank >= u.cost; }).length;
+        badge.hidden = affordable === 0;
+        badge.textContent = affordable;
+        if (!force && key === lastUpKey) return;
+        lastUpKey = key;
+        var list = $("upList");
+        list.innerHTML = "";
+        if (avail.length === 0) {
+          var note = document.createElement("div");
+          note.className = "empty-note";
+          note.innerHTML = "아직 살 수 있는 업그레이드가 없어요.<br>아래 조건을 채우면 하나씩 열려요.";
+          list.appendChild(note);
+        }
+        avail.forEach(function (u) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "item";
+          btn.disabled = state.bank < u.cost;
+          btn.innerHTML =
+            '<span class="icon">' + ICONS[u.icon] + "</span>" +
+            '<span class="info"><span class="name">' + u.name + "</span>" +
+            '<span class="desc">' + u.desc + "</span></span>" +
+            '<span class="cost">' + fmt(u.cost) + "귤</span>";
+          btn.addEventListener("click", function () { buyUpgrade(u); });
+          list.appendChild(btn);
+        });
+        var locked = UPGRADES.filter(function (u) {
+          return state.upgrades.indexOf(u.id) < 0 && !u.req(state);
+        });
+        locked.forEach(function (u) {
+          var div = document.createElement("div");
+          div.className = "item";
+          div.style.opacity = ".5";
+          div.innerHTML =
+            '<span class="icon">' + ICONS[u.icon] + "</span>" +
+            '<span class="info"><span class="name">' + u.name + "</span>" +
+            '<span class="desc">' + u.desc + " · 조건: " + u.reqText + "</span></span>" +
+            '<span class="cost">' + fmt(u.cost) + "귤</span>";
+          list.appendChild(div);
+        });
+        if (bought.length > 0) {
+          var head = document.createElement("div");
+          head.className = "ach-head";
+          head.style.padding = "10px 4px 0";
+          head.textContent = "보유 중";
+          list.appendChild(head);
+          bought.forEach(function (u) {
+            var div = document.createElement("div");
+            div.className = "item";
+            div.innerHTML =
+              '<span class="icon">' + ICONS[u.icon] + "</span>" +
+              '<span class="info"><span class="name">' + u.name + "</span>" +
+              '<span class="desc">' + u.desc + "</span></span>" +
+              '<span class="cost" style="color:var(--leaf-deep)">적용 중</span>';
+            list.appendChild(div);
+          });
+        }
+      }
+
+      function renderOrchard() {
+        var row = $("orchardRow");
+        var count = Math.min(12, Math.floor(totalOwned(state) / 4));
+        if (row.children.length === count) return;
+        row.innerHTML = "";
+        var treeSvg = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 46V32" stroke="#7a4a21" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="20" r="15" fill="#2e9e4f"/><circle cx="16" cy="17" r="3.6" fill="#f5820b"/><circle cx="30" cy="14" r="3.6" fill="#f5820b"/><circle cx="27" cy="25" r="3.6" fill="#f5820b"/></svg>';
+        for (var i = 0; i < count; i++) row.innerHTML += treeSvg;
+      }
+
+      function renderSeason() {
+        var gain = seedsForRun(state.totalRun);
+        $("seedCount").textContent = "씨앗 " + state.seeds + "개 · 생산 +" + state.seeds * 10 + "%";
+        var nextAt = nextSeedAt(gain);
+        var prevAt = SEED_BASE * gain * gain;
+        var pct = Math.min(100, Math.max(0, (state.totalRun - prevAt) / (nextAt - prevAt) * 100));
+        $("seasonBar").style.width = pct + "%";
+        $("seasonLabel").textContent =
+          "이번 시즌 수확 " + fmt(state.totalRun) + "귤 · 지금 시작하면 씨앗 +" + gain +
+          "개 · 다음 씨앗까지 " + fmt(Math.max(0, nextAt - state.totalRun)) + "귤";
+        var btn = $("prestigeBtn");
+        btn.disabled = gain < 1;
+        btn.textContent = gain >= 1
+          ? "새 시즌 시작하기 (씨앗 +" + gain + "개)"
+          : "새 시즌은 이번 시즌 " + fmt(SEED_BASE) + "귤부터";
+      }
+
+      function renderRecords() {
+        var mins = Math.floor(state.playSeconds / 60);
+        var secs = Math.floor(state.playSeconds % 60);
+        var stats = [
+          ["보유 귤", fmt(state.bank)],
+          ["초당 생산", fmtRate(currentRate()) + "귤"],
+          ["누적 수확", fmt(state.total) + "귤"],
+          ["클릭 수", state.clicks.toLocaleString("ko-KR") + "번"],
+          ["시설 합계", totalOwned(state) + "개"],
+          ["황금귤", state.goldenClicks + "번"],
+          ["씨앗", state.seeds + "개"],
+          ["플레이 시간", mins + "분 " + secs + "초"]
+        ];
+        $("statGrid").innerHTML = stats.map(function (s) {
+          return '<div class="stat"><div class="k">' + s[0] + '</div><div class="v">' + s[1] + "</div></div>";
+        }).join("");
+        var done = ACHIEVEMENTS.filter(function (a) { return state.achievements.indexOf(a.id) >= 0; }).length;
+        $("achCount").textContent = "(" + done + "/" + ACHIEVEMENTS.length + ")";
+        $("achList").innerHTML = ACHIEVEMENTS.map(function (a) {
+          var isDone = state.achievements.indexOf(a.id) >= 0;
+          return '<div class="ach ' + (isDone ? "done" : "locked") + '">' +
+            '<span class="medal">' + ICONS.medal + "</span>" +
+            '<span><span class="t">' + a.name + '</span><br><span class="d">' + a.desc + "</span></span></div>";
+        }).join("");
+      }
+
+      function renderAll() {
+        $("bankAmount").textContent = fmt(state.bank);
+        $("rateAmount").textContent = fmtRate(currentRate());
+        $("clickAmount").textContent = fmtRate(clickValue());
+        var banner = $("frenzyBanner");
+        if (Date.now() < frenzyUntil) {
+          banner.classList.add("on");
+          banner.textContent = "황금 시간! 모든 생산 3배 · 남은 시간 " +
+            Math.ceil((frenzyUntil - Date.now()) / 1000) + "초";
+        } else {
+          banner.classList.remove("on");
+        }
+        renderGenerators();
+        renderUpgrades(false);
+        renderSeason();
+        renderOrchard();
+        if (!$("panel-rec").hidden) renderRecords();
+      }
+
+      /* ================= actions ================= */
+      function earn(amount) {
+        state.bank += amount;
+        state.total += amount;
+        state.totalRun += amount;
+      }
+
+      $("bigFruit").addEventListener("pointerdown", function (e) {
+        var v = clickValue();
+        earn(v);
+        state.clicks++;
+        $("tapHint").style.opacity = "0";
+        var fruit = this;
+        fruit.classList.remove("squash");
+        void fruit.offsetWidth;
+        fruit.classList.add("squash");
+        var stage = $("stage");
+        var rect = stage.getBoundingClientRect();
+        var x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+        var y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+        x += (Math.random() - 0.5) * 36;
+        var el = document.createElement("div");
+        el.className = "float-num";
+        el.textContent = "+" + fmtRate(v);
+        el.style.left = x + "px";
+        el.style.top = (y - 18) + "px";
+        stage.appendChild(el);
+        setTimeout(function () { el.remove(); }, 1050);
+        beep(520 + Math.random() * 160, 0.09, "triangle");
+        renderAll();
+      });
+
+      function buyGenerator(g) {
+        var owned = state.owned[g.id] || 0;
+        var qty = buyQty === "max" ? maxAffordable(g, owned, state.bank) : buyQty;
+        if (qty < 1) return;
+        var cost = bulkCost(g, owned, qty);
+        if (state.bank < cost) return;
+        state.bank -= cost;
+        state.owned[g.id] = owned + qty;
+        beep(740, 0.1, "sine");
+        if (totalOwned(state) === qty && state.prestiges === 0) {
+          toast("첫 시설을 샀어요. 이제 가만히 있어도 귤이 쌓여요.");
+        }
+        renderAll();
+      }
+
+      function buyUpgrade(u) {
+        if (state.bank < u.cost || state.upgrades.indexOf(u.id) >= 0) return;
+        state.bank -= u.cost;
+        state.upgrades.push(u.id);
+        beep(880, 0.14, "sine");
+        toast(u.name + " 적용! " + u.desc);
+        buildGenList(); // 개당 생산량 표기 갱신
+        renderUpgrades(true);
+        renderAll();
+      }
+
+      document.querySelectorAll(".buy-toggle button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          buyQty = btn.dataset.qty === "max" ? "max" : parseInt(btn.dataset.qty, 10);
+          document.querySelectorAll(".buy-toggle button").forEach(function (b) {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          renderGenerators();
+        });
+      });
+
+      var TABS = [["tab-gen", "panel-gen"], ["tab-up", "panel-up"], ["tab-rec", "panel-rec"]];
+      TABS.forEach(function (pair) {
+        $(pair[0]).addEventListener("click", function () {
+          TABS.forEach(function (p) {
+            $(p[0]).setAttribute("aria-selected", p[0] === pair[0] ? "true" : "false");
+            $(p[1]).hidden = p[1] !== pair[1];
+          });
+          if (pair[1] === "panel-rec") renderRecords();
+          if (pair[1] === "panel-up") renderUpgrades(true);
+        });
+      });
+
+      /* ---------- prestige ---------- */
+      $("prestigeBtn").addEventListener("click", function () {
+        var gain = seedsForRun(state.totalRun);
+        if (gain < 1) return;
+        openModal("새 시즌을 시작할까요?",
+          "씨앗 <b>+" + gain + "개</b>를 받아 모든 생산이 영구히 " +
+          (state.seeds + gain) * 10 + "% 늘어요. 대신 보유 귤, 시설, 업그레이드는 초기화돼요. 업적과 씨앗은 그대로 남아요.",
+          "새 시즌 시작",
+          function () {
+            var keep = {
+              seeds: state.seeds + gain,
+              prestiges: state.prestiges + 1,
+              achievements: state.achievements,
+              total: state.total,
+              clicks: state.clicks,
+              goldenClicks: state.goldenClicks,
+              playSeconds: state.playSeconds
+            };
+            state = freshState();
+            state.seeds = keep.seeds;
+            state.prestiges = keep.prestiges;
+            state.achievements = keep.achievements;
+            state.total = keep.total;
+            state.clicks = keep.clicks;
+            state.goldenClicks = keep.goldenClicks;
+            state.playSeconds = keep.playSeconds;
+            frenzyUntil = 0;
+            buildGenList();
+            renderUpgrades(true);
+            renderAll();
+            toast("새 시즌 시작! 씨앗 " + state.seeds + "개로 생산 +" + state.seeds * 10 + "%");
+            beep(660, 0.2, "sine");
+          });
+      });
+
+      /* ---------- golden tangerine ---------- */
+      function scheduleGolden(first) {
+        var delay = first ? 16000 : 35000 + Math.random() * 45000;
+        setTimeout(spawnGolden, delay);
+      }
+      function spawnGolden() {
+        var stage = $("stage");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "golden";
+        btn.setAttribute("aria-label", "황금귤 잡기");
+        btn.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="38" r="22" fill="#f5b301"/><circle cx="32" cy="38" r="22" fill="none" stroke="#d99a00" stroke-width="3"/><path d="M32 17c0-5 3-8 8-9-1 5-4 8-8 9Z" fill="#2e9e4f"/><rect x="30.5" y="12" width="3" height="7" rx="1.5" fill="#7a4a21"/><path d="M20 30l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7Z" fill="#fff3c4"/></svg>';
+        var w = stage.clientWidth, h = stage.clientHeight;
+        btn.style.left = (16 + Math.random() * Math.max(40, w - 96)) + "px";
+        btn.style.top = (52 + Math.random() * Math.max(40, h - 170)) + "px";
+        stage.appendChild(btn);
+        var gone = false;
+        var expire = setTimeout(function () {
+          if (gone) return;
+          gone = true;
+          btn.remove();
+          scheduleGolden(false);
+        }, 12000);
+        btn.addEventListener("pointerdown", function (e) {
+          e.stopPropagation();
+          if (gone) return;
+          gone = true;
+          clearTimeout(expire);
+          btn.remove();
+          state.goldenClicks++;
+          beep(1046, 0.25, "sine");
+          if (Math.random() < 0.5 || baseRate() < 1) {
+            var bonus = Math.max(150, baseRate() * 90, state.bank * 0.15);
+            earn(bonus);
+            toast("황금귤! 귤 " + fmt(bonus) + "개를 한 번에 받았어요.");
+          } else {
+            frenzyUntil = Date.now() + 30000;
+            toast("황금 시간! 30초 동안 모든 생산이 3배예요.");
+          }
+          renderAll();
+          scheduleGolden(false);
+        });
+      }
+
+      /* ---------- achievements ---------- */
+      function checkAchievements() {
+        ACHIEVEMENTS.forEach(function (a) {
+          if (state.achievements.indexOf(a.id) < 0 && a.check(state)) {
+            state.achievements.push(a.id);
+            toast("업적 달성: " + a.name + " — " + a.desc);
+            beep(988, 0.18, "triangle");
+          }
+        });
+      }
+
+      /* ---------- save code ---------- */
+      function encodeSave() {
+        var json = JSON.stringify(state);
+        return btoa(unescape(encodeURIComponent(json)));
+      }
+      function decodeSave(code) {
+        var json = decodeURIComponent(escape(atob(code.trim())));
+        var s = JSON.parse(json);
+        if (typeof s !== "object" || s === null || typeof s.bank !== "number") throw new Error("bad");
+        var clean = freshState();
+        ["bank", "total", "totalRun", "clicks", "goldenClicks", "seeds", "prestiges", "playSeconds"].forEach(function (k) {
+          if (typeof s[k] === "number" && isFinite(s[k]) && s[k] >= 0) clean[k] = s[k];
+        });
+        if (s.owned && typeof s.owned === "object") {
+          GENERATORS.forEach(function (g) {
+            var v = s.owned[g.id];
+            if (typeof v === "number" && v >= 0) clean.owned[g.id] = Math.floor(v);
+          });
+        }
+        if (Array.isArray(s.upgrades)) {
+          clean.upgrades = s.upgrades.filter(function (id) {
+            return UPGRADES.some(function (u) { return u.id === id; });
+          });
+        }
+        if (Array.isArray(s.achievements)) {
+          clean.achievements = s.achievements.filter(function (id) {
+            return ACHIEVEMENTS.some(function (a) { return a.id === id; });
+          });
+        }
+        return clean;
+      }
+      $("exportBtn").addEventListener("click", function () {
+        var code = encodeSave();
+        var ta = $("saveCode");
+        ta.value = code;
+        ta.select();
+        function done() { toast("저장 코드를 복사했어요. 메모장에 붙여넣어 보관하세요."); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(done, function () {
+            toast("코드를 만들었어요. 위 칸에서 길게 눌러 복사하세요.");
+          });
+        } else {
+          toast("코드를 만들었어요. 위 칸에서 길게 눌러 복사하세요.");
+        }
+      });
+      $("importBtn").addEventListener("click", function () {
+        var code = $("saveCode").value;
+        if (!code.trim()) { toast("먼저 저장 코드를 붙여넣어 주세요."); return; }
+        try {
+          var loaded = decodeSave(code);
+          openModal("불러올까요?",
+            "지금 진행 상황을 저장 코드의 내용(귤 " + fmt(loaded.bank) + "개, 시설 " +
+            totalOwned(loaded) + "개, 씨앗 " + loaded.seeds + "개)으로 바꿔요.",
+            "불러오기",
+            function () {
+              state = loaded;
+              frenzyUntil = 0;
+              buildGenList();
+              renderUpgrades(true);
+              renderAll();
+              toast("불러왔어요. 이어서 수확하세요.");
+            });
+        } catch (e) {
+          toast("코드를 읽지 못했어요. 전체를 빠짐없이 붙여넣었는지 확인해 주세요.");
+        }
+      });
+      $("resetBtn").addEventListener("click", function () {
+        openModal("처음부터 시작할까요?",
+          "귤, 시설, 업그레이드, 씨앗, 업적이 모두 초기화돼요. 되돌릴 수 없어요.",
+          "초기화",
+          function () {
+            state = freshState();
+            frenzyUntil = 0;
+            $("saveCode").value = "";
+            buildGenList();
+            renderUpgrades(true);
+            renderAll();
+            toast("새 농장을 시작했어요.");
+          });
+      });
+
+      /* ---------- header buttons ---------- */
+      $("soundBtn").addEventListener("click", function () {
+        soundOn = !soundOn;
+        this.textContent = soundOn ? "소리 끄기" : "소리 켜기";
+        this.setAttribute("aria-pressed", soundOn ? "true" : "false");
+        if (soundOn) beep(660, 0.12, "sine");
+      });
+      $("howBtn").addEventListener("click", function () {
+        openModal("노는 법",
+          "1. 큰 귤을 눌러 수확하세요.<br>" +
+          "2. 귤로 시설을 사면 가만히 있어도 초당 귤이 쌓여요.<br>" +
+          "3. 업그레이드로 클릭과 시설 생산을 키우세요.<br>" +
+          "4. 가끔 나타나는 황금귤을 누르면 보너스나 3배 시간이 와요.<br>" +
+          "5. 귤을 많이 모은 뒤 새 시즌을 시작하면 씨앗으로 영구히 강해져요.<br>" +
+          "6. 기록 탭에서 저장 코드를 복사해 두면 다음에 이어서 할 수 있어요.",
+          "알겠어요", null);
+      });
+
+      /* ================= main loop ================= */
+      var lastTick = Date.now();
+      var achTimer = 0;
+      setInterval(function () {
+        var now = Date.now();
+        var dt = Math.min((now - lastTick) / 1000, 8 * 3600); // 탭을 오래 비워도 최대 8시간치
+        lastTick = now;
+        if (dt > 0) {
+          var gained = currentRate() * dt;
+          if (gained > 0) earn(gained);
+          state.playSeconds += dt;
+        }
+        achTimer += dt;
+        if (achTimer >= 1) { achTimer = 0; checkAchievements(); }
+        renderAll();
+      }, 120);
+
+      buildGenList();
+      renderUpgrades(true);
+      renderAll();
+      scheduleGolden(true);
+      setTimeout(function () {
+        if (state.clicks === 0) toast("큰 귤을 눌러 첫 수확을 해 보세요.");
+      }, 1200);
+    </script>
+  </body>
+</html>
