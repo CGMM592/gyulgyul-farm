@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
+    <meta name="description" content="귤을 눌러 수확하고 시설을 사면 가만히 있어도 귤이 쌓이는 무료 방치형 미니게임, 귤귤 농장입니다. 진행 상황은 자동 저장돼요." />
+    <link rel="canonical" href="https://cgmm592.github.io/gyulgyul-farm/" />
+    <meta name="theme-color" content="#f5820b" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%8A%3C/text%3E%3C/svg%3E" />
     <title>귤귤 농장 — 방치형 미니게임</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -328,6 +331,7 @@
           </div>
         </div>
         <div class="top-actions">
+          <button type="button" class="chip-btn" id="shareBtn">친구에게 공유</button>
           <button type="button" class="chip-btn" id="soundBtn" aria-pressed="false">소리 켜기</button>
           <button type="button" class="chip-btn" id="howBtn">노는 법</button>
         </div>
@@ -1093,6 +1097,21 @@
       });
 
       /* ---------- header buttons ---------- */
+      $("shareBtn").addEventListener("click", function () {
+        var url = "https://cgmm592.github.io/gyulgyul-farm/";
+        var text = state.total >= 1
+          ? "귤귤 농장에서 귤 " + fmt(state.total) + "개를 모았어요! 귤을 눌러 수확하고 가만히 있어도 쌓이는 방치형 미니게임이에요."
+          : "귤을 눌러 수확하고 시설을 사면 가만히 있어도 귤이 쌓이는 방치형 미니게임, 귤귤 농장";
+        if (navigator.share) {
+          navigator.share({ title: "귤귤 농장 — 방치형 미니게임", text: text, url: url }).catch(function () { /* 공유 취소는 조용히 */ });
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text + " " + url).then(
+            function () { toast("공유 문구와 게임 링크를 복사했어요. 붙여넣어 보내세요."); },
+            function () { toast("게임 주소는 cgmm592.github.io/gyulgyul-farm 이에요."); });
+        } else {
+          toast("게임 주소는 cgmm592.github.io/gyulgyul-farm 이에요.");
+        }
+      });
       $("soundBtn").addEventListener("click", function () {
         soundOn = !soundOn;
         this.textContent = soundOn ? "소리 끄기" : "소리 켜기";
