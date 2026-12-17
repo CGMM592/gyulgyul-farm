@@ -357,6 +357,25 @@
       .skin-btn:disabled { background: var(--disabled); cursor: not-allowed; }
       .skin-btn.equipped { background: var(--leaf-deep); }
       .skin-btn.locked-btn { background: var(--panel); color: var(--ink-soft); border: 1.5px solid var(--line); }
+
+      /* ---------- market (체험판) ---------- */
+      .tabs button { padding: 14px 2px; font-size: .94rem; }
+      .market-total {
+        margin: 8px 16px 2px; padding: 12px 14px; border-radius: 14px;
+        background: var(--orange-soft); font-weight: 800; line-height: 1.5;
+      }
+      .market-total .v { font-family: "Jua", sans-serif; font-size: 1.3rem; color: var(--orange-deep); }
+      .market-actions { flex: none; display: flex; flex-direction: column; gap: 6px; }
+      .market-btn {
+        border: none; border-radius: 10px; padding: 8px 12px; font-weight: 800; font-size: .86rem;
+        background: var(--orange); color: #fff; min-width: 76px;
+      }
+      .market-btn.sell { background: var(--leaf-deep); }
+      .market-btn:disabled { background: var(--disabled); cursor: not-allowed; }
+      .chg-up { color: #c0392b; font-weight: 800; }
+      .chg-down { color: #2e6fd8; font-weight: 800; }
+      .chg-flat { color: var(--ink-soft); font-weight: 800; }
+      .spark { display: block; margin-top: 4px; }
     </style>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7273516948518235" crossorigin="anonymous"></script>
 <meta property="og:type" content="website">
@@ -449,6 +468,7 @@
             <button type="button" role="tab" id="tab-gen" aria-selected="true">시설</button>
             <button type="button" role="tab" id="tab-up" aria-selected="false">업그레이드<span class="badge" id="upBadge" hidden>0</span></button>
             <button type="button" role="tab" id="tab-skin" aria-selected="false">스킨<span class="badge" id="skinBadge" hidden>0</span></button>
+            <button type="button" role="tab" id="tab-market" aria-selected="false">거래소</button>
             <button type="button" role="tab" id="tab-rec" aria-selected="false">기록</button>
           </div>
 
@@ -468,8 +488,15 @@
 
           <div id="panel-skin" hidden>
             <div class="skin-head">스킨 수집 <span id="skinCount"></span></div>
-            <p class="skin-sub">귤로 사거나 조건을 채워 모으는 꾸미기 스킨이에요. 장착하면 큰 귤의 모습이 바뀌어요. 기준 가치는 나중에 유저 거래가 열릴 때 시세의 기준이 돼요. 실제 돈으로는 거래할 수 없어요.</p>
+            <p class="skin-sub">귤로 사거나 조건을 채워 모으는 꾸미기 스킨이에요. 장착하면 큰 귤의 모습이 바뀌어요. 기준 가치는 거래소 탭 시세의 기준이 돼요. 같은 스킨을 여러 개 모을 수도 있어요. 실제 돈으로는 거래할 수 없어요.</p>
             <div class="list" id="skinList"></div>
+          </div>
+
+          <div id="panel-market" hidden>
+            <div class="skin-head">스킨 거래소 <span style="font-size:.8rem;color:var(--ink-soft)">체험판</span></div>
+            <p class="skin-sub">아직 실제 유저끼리 거래하는 곳이 아니에요. 가상 거래로 8초마다 시세가 오르내리는 체험판이라, 게임 속 귤로만 사고팔 수 있어요. 팔 때는 수수료 5%가 빠져요. 실제 돈으로는 거래할 수 없어요.</p>
+            <div class="market-total">내 스킨 평가액 <span class="v" id="marketTotal">0귤</span><br><small id="marketTotalSub" style="color:var(--ink-soft);font-weight:700"></small></div>
+            <div class="list" id="marketList"></div>
           </div>
 
           <div id="panel-rec" hidden>
@@ -611,6 +638,17 @@
 
       var SEED_BASE = 50000; // 이번 시즌 수확량 기준 씨앗 계산
 
+      /* 거래소 체험판: 가상 시세. 기준 가치의 0.3~3배 안에서 평균 회귀 */
+      var MARKET_VOL = { "일반": 0.02, "희귀": 0.035, "영웅": 0.055, "전설": 0.08 };
+      function clampPrice(k, price) {
+        return Math.min(k.value * 3, Math.max(k.value * 0.3, price));
+      }
+      function freshMarket() {
+        var prices = {}, history = {};
+        SKINS.forEach(function (k) { prices[k.id] = k.value; history[k.id] = [k.value]; });
+        return { prices: prices, history: history, lastTick: Date.now() };
+      }
+
       /* ================= state ================= */
       function freshState() {
         return {
@@ -618,7 +656,8 @@
           owned: {}, upgrades: [], achievements: [],
           seeds: 0, prestiges: 0, playSeconds: 0,
           lastDaily: "", dailyStreak: 0,
-          skins: ["classic"], equippedSkin: "classic"
+          skins: { classic: 1 }, equippedSkin: "classic",
+          market: freshMarket()
         };
       }
       var state = freshState();
@@ -904,7 +943,14 @@
         for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
         return SKINS[0];
       }
-      function ownsSkin(id) { return state.skins.indexOf(id) >= 0; }
+      function skinQty(id) { return (state.skins && state.skins[id]) || 0; }
+      function ownsSkin(id) { return skinQty(id) > 0; }
+      function ownedSkinKinds() {
+        return SKINS.filter(function (k) { return ownsSkin(k.id); }).length;
+      }
+      function addSkin(id, n) {
+        state.skins[id] = skinQty(id) + (n || 1);
+      }
       var lastAppliedSkin = "";
       function applySkin() {
         if (state.equippedSkin === lastAppliedSkin) return;
@@ -921,7 +967,7 @@
       function checkSkinUnlocks() {
         SKINS.forEach(function (k) {
           if (k.obtain.type === "cond" && !ownsSkin(k.id) && k.obtain.req(state)) {
-            state.skins.push(k.id);
+            addSkin(k.id);
             toast("스킨 획득: " + k.name + " (" + k.grade + ") — 스킨 탭에서 장착하세요.");
             beep(1174, 0.2, "triangle");
             renderSkins(true);
@@ -931,7 +977,7 @@
       function buySkin(k) {
         if (ownsSkin(k.id) || k.obtain.type !== "buy" || state.bank < k.obtain.price) return;
         state.bank -= k.obtain.price;
-        state.skins.push(k.id);
+        addSkin(k.id);
         state.equippedSkin = k.id;
         toast(k.name + " 스킨을 샀어요. 바로 장착했어요.");
         beep(880, 0.16, "sine");
@@ -956,13 +1002,13 @@
         var badge = $("skinBadge");
         badge.hidden = affordable === 0;
         badge.textContent = affordable;
-        var key = state.skins.join(",") + "|" + state.equippedSkin + "|" +
+        var key = JSON.stringify(state.skins) + "|" + state.equippedSkin + "|" +
           SKINS.map(function (k) {
             return k.obtain.type === "buy" && state.bank >= k.obtain.price ? 1 : 0;
           }).join("");
         if (!force && key === lastSkinKey) return;
         lastSkinKey = key;
-        $("skinCount").textContent = "(" + state.skins.length + "/" + SKINS.length + " 보유)";
+        $("skinCount").textContent = "(" + ownedSkinKinds() + "/" + SKINS.length + " 보유)";
         var list = $("skinList");
         list.innerHTML = "";
         SKINS.forEach(function (k) {
@@ -981,7 +1027,7 @@
             '<span class="info"><span class="name">' + k.name +
             ' <span class="grade grade-' + k.grade + '">' + k.grade + "</span></span>" +
             '<span class="desc">' + k.desc + "<br>" + obtainText +
-            " · 기준 가치 " + fmt(k.value) + "귤</span></span>";
+            " · 기준 가치 " + fmt(k.value) + "귤" + (skinQty(k.id) > 1 ? " · 보유 " + skinQty(k.id) + "개" : "") + "</span></span>";
           var btn = document.createElement("button");
           btn.type = "button";
           btn.className = "skin-btn";
@@ -1007,6 +1053,123 @@
         });
       }
 
+
+      /* ---------- market (체험판: 가상 시세) ---------- */
+      function marketPrice(k) {
+        var p = state.market && state.market.prices[k.id];
+        return clampPrice(k, (typeof p === "number" && isFinite(p) && p > 0) ? p : k.value);
+      }
+      function pushHistory(k) {
+        var h = state.market.history[k.id] || (state.market.history[k.id] = []);
+        h.push(state.market.prices[k.id]);
+        while (h.length > 30) h.shift();
+      }
+      function tickMarket() {
+        SKINS.forEach(function (k) {
+          var p = marketPrice(k);
+          var drift = -0.12 * Math.log(p / k.value); // 기준 가치로 평균 회귀
+          var shock = (Math.random() * 2 - 1) * (MARKET_VOL[k.grade] || 0.03);
+          state.market.prices[k.id] = clampPrice(k, p * Math.exp(drift + shock));
+          pushHistory(k);
+        });
+        state.market.lastTick = Date.now();
+      }
+      function nudgePrice(k, factor) {
+        state.market.prices[k.id] = clampPrice(k, marketPrice(k) * factor);
+        var h = state.market.history[k.id];
+        if (h && h.length) h[h.length - 1] = state.market.prices[k.id];
+      }
+      function marketBuy(k) {
+        var price = Math.ceil(marketPrice(k));
+        if (state.bank < price) return;
+        state.bank -= price;
+        addSkin(k.id);
+        nudgePrice(k, 1.02);
+        toast(k.name + " 1개를 " + fmt(price) + "귤에 샀어요. (보유 " + skinQty(k.id) + "개)");
+        beep(880, 0.14, "sine");
+        renderSkins(true); renderMarket(true); renderAll(); autoSave();
+      }
+      function marketSell(k) {
+        if (k.id === "classic" || skinQty(k.id) < 1) return;
+        var proceeds = Math.floor(marketPrice(k) * 0.95);
+        state.bank += proceeds;
+        state.skins[k.id] = skinQty(k.id) - 1;
+        if (state.skins[k.id] <= 0) delete state.skins[k.id];
+        if (state.equippedSkin === k.id && !ownsSkin(k.id)) state.equippedSkin = "classic";
+        nudgePrice(k, 0.98);
+        toast(k.name + " 1개를 팔아 " + fmt(proceeds) + "귤을 받았어요. (수수료 5%)");
+        beep(660, 0.14, "sine");
+        renderSkins(true); renderMarket(true); renderAll(); autoSave();
+      }
+      function sparkline(k) {
+        var h = (state.market.history[k.id] || []).slice(-24);
+        if (h.length < 2) h = [k.value, marketPrice(k)];
+        var min = Math.min.apply(null, h), max = Math.max.apply(null, h);
+        var span = (max - min) || 1;
+        var pts = h.map(function (v, i) {
+          return (i / (h.length - 1) * 72).toFixed(1) + "," + (22 - (v - min) / span * 20).toFixed(1);
+        }).join(" ");
+        var up = h[h.length - 1] >= h[0];
+        return '<svg class="spark" width="72" height="24" viewBox="0 0 72 24" aria-hidden="true">' +
+          '<polyline points="' + pts + '" fill="none" stroke="' + (up ? "#c0392b" : "#2e6fd8") +
+          '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+      }
+      var lastMarketKey = "";
+      function renderMarket(force) {
+        var list = $("marketList");
+        if (!list) return;
+        var totalValue = 0, totalQty = 0;
+        SKINS.forEach(function (k) {
+          totalValue += marketPrice(k) * skinQty(k.id);
+          totalQty += skinQty(k.id);
+        });
+        $("marketTotal").textContent = fmt(totalValue) + "귤";
+        $("marketTotalSub").textContent = "스킨 " + totalQty + "개 보유 · 시세는 8초마다 바뀌어요 (체험판 가상 시세)";
+        var key = SKINS.map(function (k) {
+          return Math.round(marketPrice(k)) + ":" + skinQty(k.id) + ":" +
+            (state.bank >= Math.ceil(marketPrice(k)) ? 1 : 0);
+        }).join("|") + "|" + state.equippedSkin;
+        if (!force && key === lastMarketKey) return;
+        lastMarketKey = key;
+        list.innerHTML = "";
+        SKINS.forEach(function (k) {
+          var price = marketPrice(k);
+          var chg = (price / k.value - 1) * 100;
+          var chgCls = chg > 0.05 ? "chg-up" : chg < -0.05 ? "chg-down" : "chg-flat";
+          var chgText = (chg > 0 ? "▲ +" : chg < 0 ? "▼ " : "") + chg.toFixed(1) + "%";
+          var qty = skinQty(k.id);
+          var div = document.createElement("div");
+          div.className = "item";
+          div.innerHTML =
+            '<span class="skin-preview"' + (k.filter ? ' style="filter:' + k.filter + '"' : "") + '>🍊' +
+            (k.emoji ? '<span class="acc">' + k.emoji + "</span>" : "") + "</span>" +
+            '<span class="info"><span class="name">' + k.name +
+            ' <span class="grade grade-' + k.grade + '">' + k.grade + "</span>" +
+            (qty > 0 ? ' <span class="owned">보유 ' + qty + "개</span>" : "") + "</span>" +
+            '<span class="desc">시세 <b>' + fmt(price) + '귤</b> <span class="' + chgCls + '">' + chgText +
+            "</span> · 기준 " + fmt(k.value) + "귤" +
+            (k.id === "classic" ? " · 기본 스킨은 팔 수 없어요" : "") + "</span>" +
+            sparkline(k) + "</span>";
+          var actions = document.createElement("span");
+          actions.className = "market-actions";
+          var buyBtn = document.createElement("button");
+          buyBtn.type = "button"; buyBtn.className = "market-btn";
+          buyBtn.textContent = "사기 " + fmt(Math.ceil(price)) + "귤";
+          buyBtn.disabled = state.bank < Math.ceil(price);
+          buyBtn.setAttribute("aria-label", k.name + " 스킨을 시세 " + fmt(Math.ceil(price)) + "귤에 사기");
+          buyBtn.addEventListener("click", function () { marketBuy(k); });
+          var sellBtn = document.createElement("button");
+          sellBtn.type = "button"; sellBtn.className = "market-btn sell";
+          sellBtn.textContent = "팔기 " + fmt(Math.floor(price * 0.95)) + "귤";
+          sellBtn.disabled = qty < 1 || k.id === "classic";
+          sellBtn.setAttribute("aria-label", k.name + " 스킨 1개를 수수료 5%를 빼고 팔기");
+          sellBtn.addEventListener("click", function () { marketSell(k); });
+          actions.appendChild(buyBtn); actions.appendChild(sellBtn);
+          div.appendChild(actions);
+          list.appendChild(div);
+        });
+      }
+
       function renderRecords() {
         var mins = Math.floor(state.playSeconds / 60);
         var secs = Math.floor(state.playSeconds % 60);
@@ -1020,7 +1183,7 @@
           ["씨앗", state.seeds + "개"],
           ["플레이 시간", mins + "분 " + secs + "초"],
           ["연속 출석", (state.dailyStreak || 0) + "일"],
-          ["스킨 수집", state.skins.length + "/" + SKINS.length]
+          ["스킨 수집", ownedSkinKinds() + "/" + SKINS.length]
         ];
         $("statGrid").innerHTML = stats.map(function (s) {
           return '<div class="stat"><div class="k">' + s[0] + '</div><div class="v">' + s[1] + "</div></div>";
@@ -1050,6 +1213,7 @@
         renderDaily();
         applySkin();
         renderSkins(false);
+        if (!$("panel-market").hidden) renderMarket(false);
         renderGenerators();
         renderUpgrades(false);
         renderSeason();
@@ -1125,7 +1289,7 @@
         });
       });
 
-      var TABS = [["tab-gen", "panel-gen"], ["tab-up", "panel-up"], ["tab-skin", "panel-skin"], ["tab-rec", "panel-rec"]];
+      var TABS = [["tab-gen", "panel-gen"], ["tab-up", "panel-up"], ["tab-skin", "panel-skin"], ["tab-market", "panel-market"], ["tab-rec", "panel-rec"]];
       TABS.forEach(function (pair) {
         $(pair[0]).addEventListener("click", function () {
           TABS.forEach(function (p) {
@@ -1135,6 +1299,7 @@
           if (pair[1] === "panel-rec") renderRecords();
           if (pair[1] === "panel-up") renderUpgrades(true);
           if (pair[1] === "panel-skin") renderSkins(true);
+          if (pair[1] === "panel-market") renderMarket(true);
         });
       });
 
@@ -1158,7 +1323,8 @@
               lastDaily: state.lastDaily,
               dailyStreak: state.dailyStreak,
               skins: state.skins,
-              equippedSkin: state.equippedSkin
+              equippedSkin: state.equippedSkin,
+              market: state.market
             };
             state = freshState();
             state.seeds = keep.seeds;
@@ -1172,6 +1338,7 @@
             state.dailyStreak = keep.dailyStreak;
             state.skins = keep.skins;
             state.equippedSkin = keep.equippedSkin;
+            state.market = keep.market;
             frenzyUntil = 0;
             buildGenList();
             renderUpgrades(true);
@@ -1267,14 +1434,44 @@
             return ACHIEVEMENTS.some(function (a) { return a.id === id; });
           });
         }
+        // 구버전 배열(["classic", ...])과 신버전 수량 맵({classic: 1}) 모두 받는다
+        clean.skins = {};
         if (Array.isArray(s.skins)) {
-          clean.skins = s.skins.filter(function (id) {
-            return SKINS.some(function (k) { return k.id === id; });
+          s.skins.forEach(function (id) {
+            if (SKINS.some(function (k) { return k.id === id; })) {
+              clean.skins[id] = (clean.skins[id] || 0) + 1;
+            }
+          });
+        } else if (s.skins && typeof s.skins === "object") {
+          SKINS.forEach(function (k) {
+            var v = s.skins[k.id];
+            if (typeof v === "number" && isFinite(v) && v >= 1) {
+              clean.skins[k.id] = Math.min(9999, Math.floor(v));
+            }
           });
         }
-        if (clean.skins.indexOf("classic") < 0) clean.skins.unshift("classic");
-        if (typeof s.equippedSkin === "string" && clean.skins.indexOf(s.equippedSkin) >= 0) {
+        if (!clean.skins.classic) clean.skins.classic = 1;
+        if (typeof s.equippedSkin === "string" && clean.skins[s.equippedSkin] > 0) {
           clean.equippedSkin = s.equippedSkin;
+        }
+        clean.market = freshMarket();
+        if (s.market && typeof s.market === "object") {
+          SKINS.forEach(function (k) {
+            var mp = s.market.prices && s.market.prices[k.id];
+            if (typeof mp === "number" && isFinite(mp) && mp > 0) {
+              clean.market.prices[k.id] = clampPrice(k, mp);
+            }
+            var mh = s.market.history && s.market.history[k.id];
+            if (Array.isArray(mh)) {
+              var hist = mh.filter(function (v) {
+                return typeof v === "number" && isFinite(v) && v > 0;
+              }).map(function (v) { return clampPrice(k, v); }).slice(-30);
+              if (hist.length) clean.market.history[k.id] = hist;
+            }
+          });
+          if (typeof s.market.lastTick === "number" && isFinite(s.market.lastTick) && s.market.lastTick > 0) {
+            clean.market.lastTick = s.market.lastTick;
+          }
         }
         return clean;
       }
@@ -1307,6 +1504,7 @@
               buildGenList();
               renderUpgrades(true);
               renderSkins(true);
+              renderMarket(true);
               renderAll();
               autoSave();
               toast("불러왔어요. 이어서 수확하세요.");
@@ -1326,6 +1524,7 @@
             buildGenList();
             renderUpgrades(true);
             renderSkins(true);
+            renderMarket(true);
             renderAll();
             autoSave();
             toast("새 농장을 시작했어요.");
@@ -1347,6 +1546,8 @@
           var data = JSON.parse(raw);
           if (!data || typeof data.code !== "string") return;
           state = decodeSave(data.code);
+          var missedTicks = Math.min(30, Math.floor((Date.now() - (state.market.lastTick || Date.now())) / 8000));
+          for (var mt = 0; mt < missedTicks; mt++) tickMarket();
           var awaySec = Math.min(Math.max((Date.now() - (data.savedAt || Date.now())) / 1000, 0), 8 * 3600);
           var gained = baseRate() * awaySec;
           if (awaySec >= 60 && gained >= 1) {
@@ -1412,7 +1613,8 @@
           "5. 귤을 많이 모은 뒤 새 시즌을 시작하면 씨앗으로 영구히 강해져요.<br>" +
           "6. 진행 상황은 자동 저장되고, 비운 동안의 수확(최대 8시간치)도 돌아왔을 때 받아요.<br>" +
           "7. 오늘의 귤은 매일 한 번 받을 수 있고, 연속으로 오면 보상이 조금씩 늘어요.<br>" +
-          "8. 스킨 탭에서 귤로 사거나 조건을 채워 스킨을 모으고 장착할 수 있어요. 새 시즌에도 스킨은 남아요.",
+          "8. 스킨 탭에서 귤로 사거나 조건을 채워 스킨을 모으고 장착할 수 있어요. 새 시즌에도 스킨은 남아요.<br>" +
+          "9. 거래소 탭(체험판)에서는 가상 시세로 스킨을 귤에 사고팔 수 있어요. 실제 유저 거래는 아니고, 팔 때 수수료 5%가 빠져요.",
           "알겠어요", null);
       });
 
@@ -1433,9 +1635,15 @@
         renderAll();
       }, 120);
 
+      setInterval(function () {
+        tickMarket();
+        if (!$("panel-market").hidden) renderMarket(true);
+        autoSave();
+      }, 8000);
       buildGenList();
       renderUpgrades(true);
       renderSkins(true);
+      renderMarket(true);
       renderAll();
       scheduleGolden(true);
       setTimeout(function () {
