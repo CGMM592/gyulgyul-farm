@@ -7,6 +7,12 @@
     <meta name="description" content="귤을 눌러 수확하고 시설을 사면 가만히 있어도 귤이 쌓이는 무료 방치형 미니게임, 귤귤 농장입니다. 매일 오늘의 귤 보상도 받아요." />
     <link rel="canonical" href="https://cgmm592.github.io/gyulgyul-farm/" />
     <meta name="theme-color" content="#f5820b" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="귤귤 농장" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%8A%3C/text%3E%3C/svg%3E" />
     <title>귤귤 농장 — 방치형 미니게임</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -325,6 +331,32 @@
         .float-num { animation-duration: .01s; }
       }
 
+
+      /* ---------- v2: skins filter / account / settings / perf ---------- */
+      .item { content-visibility: auto; contain-intrinsic-size: auto 78px; }
+      .skin-controls { display: flex; gap: 6px; padding: 8px 16px 2px; flex-wrap: wrap; }
+      .skin-controls .mkt-input { padding: 9px 11px; font-size: .9rem; }
+      .skin-controls input[type="search"] { flex: 1 1 130px; }
+      .skin-more { margin: 2px 16px 14px; width: calc(100% - 32px); }
+      .account-box { margin: 10px 16px 2px; padding: 12px 14px; border: 1.5px solid var(--line);
+        border-radius: 16px; background: var(--panel-2); }
+      .account-box .mkt-head { padding: 0 0 2px; }
+      .account-status { color: var(--ink-soft); font-size: .86rem; line-height: 1.55; margin: 2px 0 8px; }
+      .account-box .mkt-row { padding: 4px 0 2px; }
+      .account-box .mkt-input { flex: 1 1 140px; }
+      @keyframes dropFlash { 0% { box-shadow: 0 0 0 0 rgba(245,179,1,.85); } 100% { box-shadow: 0 0 0 26px rgba(245,179,1,0); } }
+      .big-fruit.drop-flash { animation: dropFlash .8s ease-out; border-radius: 50%; }
+      .float-num.drop { color: var(--gold); font-size: 1.15rem; }
+      /* 저사양 모드: 장식 애니메이션 끄기 */
+      body.low-spec .cloud, body.low-spec .big-fruit .fruit-body, body.low-spec .golden,
+      body.low-spec .big-fruit svg.skin-anim, body.low-spec .toast { animation: none !important; }
+      body.low-spec .big-fruit svg { filter: none !important; }
+      body.low-spec .stage-card, body.low-spec .shop-card, body.low-spec .chip-btn { box-shadow: none; }
+      @media (prefers-reduced-motion: reduce) {
+        .big-fruit svg.skin-anim, .toast, .big-fruit.drop-flash { animation: none !important; }
+        .progress > div { transition: none; }
+      }
+
       /* ---------- skins ---------- */
       .skin-accessory {
         position: absolute; left: 50%; top: -6px; transform: translateX(-50%) rotate(-8deg);
@@ -424,6 +456,9 @@
         <div class="top-actions">
           <button type="button" class="chip-btn" id="shareBtn">친구에게 공유</button>
           <button type="button" class="chip-btn" id="soundBtn" aria-pressed="false">소리 켜기</button>
+          <button type="button" class="chip-btn" id="installBtn" hidden>앱 설치</button>
+          <button type="button" class="chip-btn" id="notifyBtn" aria-pressed="false">알림 켜기</button>
+          <button type="button" class="chip-btn" id="lowSpecBtn" aria-pressed="false">저사양 모드</button>
           <button type="button" class="chip-btn" id="howBtn">노는 법</button>
         </div>
       </header>
@@ -514,8 +549,20 @@
 
           <div id="panel-skin" hidden>
             <div class="skin-head">스킨 수집 <span id="skinCount"></span></div>
-            <p class="skin-sub">귤로 사거나 조건을 채워 모으는 꾸미기 스킨이에요. 장착하면 큰 귤의 모습이 바뀌어요. 거래소 탭에서 로컬 스킨을 등록하면 다른 유저에게 팔 수 있어요. 같은 스킨을 여러 개 모을 수도 있어요. 실제 돈으로는 거래할 수 없어요.</p>
+            <p class="skin-sub">스킨 115종! 귤로 사거나 조건을 채워 모으고, 큰 귤을 클릭할 때마다 약 1% 확률로 스킨이 떨어져요(전설은 아주 희귀해요). 장착하면 큰 귤의 모습이 바뀌어요. 거래소 탭에서 로컬 스킨을 등록하면 다른 유저에게 팔 수 있어요. 실제 돈으로는 거래할 수 없어요.</p>
+            <div class="skin-controls">
+              <input class="mkt-input" id="skinSearch" type="search" placeholder="스킨 이름 검색" aria-label="스킨 이름 검색" autocomplete="off">
+              <select class="mkt-input" id="skinGrade" aria-label="등급 필터">
+                <option value="all">전체 등급</option><option value="일반">일반</option><option value="희귀">희귀</option>
+                <option value="영웅">영웅</option><option value="전설">전설</option><option value="owned">보유 중</option>
+              </select>
+              <select class="mkt-input" id="skinSort" aria-label="정렬">
+                <option value="default">기본순</option><option value="value">가치 높은순</option>
+                <option value="valueAsc">가치 낮은순</option><option value="name">이름순</option>
+              </select>
+            </div>
             <div class="list" id="skinList"></div>
+            <button type="button" class="mkt-btn secondary skin-more" id="skinMoreBtn" hidden>더 보기</button>
           </div>
 
           <div id="panel-market" hidden>
@@ -523,6 +570,20 @@
             <p class="skin-sub">다른 유저와 게임 속 귤로만 스킨을 사고파는 실제 거래소예요. 팔 때는 수수료 5%가 빠져요. 실제 돈으로는 거래할 수 없고, 귤을 현금으로 바꿀 수도 없어요.</p>
             <p class="mkt-status" id="mktStatus">거래소를 열면 자동으로 익명 계정이 만들어져요.</p>
             <div class="mkt-error" id="mktError" hidden></div>
+            <div class="account-box" id="accountBox">
+              <div class="mkt-head">계정</div>
+              <p class="account-status" id="accountStatus">거래소를 열면 익명 계정이 자동으로 만들어져요. 회원가입하면 다른 기기에서도 지갑과 스킨을 이어 쓸 수 있어요.</p>
+              <div class="mkt-row" id="authForm">
+                <input class="mkt-input" id="authEmail" type="email" placeholder="이메일" autocomplete="email" aria-label="이메일">
+                <input class="mkt-input" id="authPassword" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password" aria-label="비밀번호">
+              </div>
+              <div class="mkt-row">
+                <button type="button" class="mkt-btn" id="signUpBtn">회원가입</button>
+                <button type="button" class="mkt-btn secondary" id="signInBtn">로그인</button>
+                <button type="button" class="mkt-btn secondary" id="signOutBtn" hidden>로그아웃</button>
+              </div>
+              <p class="mkt-note">익명 계정으로 쓰던 지갑·스킨은 회원가입하면 그대로 계정에 연결돼요. 비밀번호는 서버로만 전송되고 게임에 저장되지 않아요.</p>
+            </div>
             <div id="mktBody" hidden>
               <div class="mkt-row">
                 <label for="nickInput">닉네임</label>
@@ -559,6 +620,7 @@
               <div class="list" id="listingList"></div>
 
               <div class="mkt-head">시세 (최근 체결가)</div>
+              <div class="mkt-row"><input class="mkt-input grow" id="priceSearch" type="search" placeholder="스킨 이름으로 시세 검색" aria-label="시세 검색" autocomplete="off"></div>
               <div class="list" id="priceList"></div>
             </div>
           </div>
@@ -698,7 +760,207 @@
         { id: "dragon", name: "용귤", grade: "전설", value: 8000000, emoji: "🐉", filter: "hue-rotate(52deg) saturate(1.5) contrast(1.12)", stage: "linear-gradient(180deg,#bfe8c9 0%,#e6f7e3 78%)",
           desc: "전설 속 용의 기운을 품은 귤.", obtain: { type: "buy", price: 8000000 } },
         { id: "galaxy", name: "은하 귤", grade: "전설", value: 30000000, emoji: "🌌", filter: "hue-rotate(70deg) brightness(1.12) saturate(1.6)", stage: "linear-gradient(180deg,#141433 0%,#3a2a6b 78%)",
-          desc: "은하를 품은 귤. 수확의 끝에서 만나요.", obtain: { type: "cond", text: "누적 수확 1억 귤", req: function (s) { return s.total >= 100000000; } } }
+          desc: "은하를 품은 귤. 수확의 끝에서 만나요.", obtain: { type: "cond", text: "누적 수확 1억 귤", req: function (s) { return s.total >= 100000000; } } },
+        { id: "v2-socks", name: "새콤한 양말 귤", grade: "일반", value: 600, emoji: "🧦", filter: "hue-rotate(-38deg) saturate(1.10) brightness(0.96)", stage: "linear-gradient(180deg,#d9f2ee 0%,#eefbf3 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-gloves", name: "달콤한 장갑 귤", grade: "일반", value: 650, emoji: "🧤", filter: "hue-rotate(-1deg) saturate(1.23) brightness(1.03)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-scarf", name: "포근한 목도리 귤", grade: "일반", value: 700, emoji: "🧣", filter: "hue-rotate(36deg) saturate(1.36) brightness(1.10)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-backpack", name: "씩씩한 책가방 귤", grade: "일반", value: 750, emoji: "🎒", filter: "hue-rotate(-48deg) saturate(1.49) brightness(1.01)", stage: "linear-gradient(180deg,#4a1d2a 0%,#8c3a52 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "buy", price: 750 } },
+        { id: "v2-sneakers", name: "수줍은 운동화 귤", grade: "일반", value: 810, emoji: "👟", filter: "hue-rotate(-11deg) saturate(1.12) brightness(1.08)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-teddy", name: "졸린 곰인형 귤", grade: "일반", value: 870, emoji: "🧸", filter: "hue-rotate(26deg) saturate(1.25) brightness(0.99)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-kite", name: "신나는 연날리기 귤", grade: "일반", value: 940, emoji: "🪁", filter: "hue-rotate(-58deg) saturate(1.38) brightness(1.06)", stage: "linear-gradient(180deg,#0f3d3e 0%,#1d6a6a 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-balloon", name: "상큼한 풍선 귤", grade: "일반", value: 1000, emoji: "🎈", filter: "hue-rotate(-21deg) saturate(1.51) brightness(0.97)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "buy", price: 1000 } },
+        { id: "v2-icecream", name: "따뜻한 아이스크림 귤", grade: "일반", value: 1100, emoji: "🍦", filter: "hue-rotate(16deg) saturate(1.14) brightness(1.04)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-cupcake", name: "시원한 컵케이크 귤", grade: "일반", value: 1200, emoji: "🧁", filter: "hue-rotate(53deg) saturate(1.27) brightness(1.11)", stage: "linear-gradient(180deg,#e8e4fb 0%,#fdeef7 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-donut", name: "몽글한 도넛 귤", grade: "일반", value: 1300, emoji: "🍩", filter: "hue-rotate(-31deg) saturate(1.40) brightness(1.02)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-lollipop", name: "반짝이는 막대사탕 귤", grade: "일반", value: 1400, emoji: "🍭", filter: "hue-rotate(6deg) saturate(1.53) brightness(1.09)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "buy", price: 1400 } },
+        { id: "v2-soda", name: "새콤한 소다 귤", grade: "일반", value: 1500, emoji: "🥤", filter: "hue-rotate(43deg) saturate(1.16) brightness(1.00)", stage: "linear-gradient(180deg,#e8e4fb 0%,#fdeef7 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-popcorn", name: "달콤한 팝콘 귤", grade: "일반", value: 1600, emoji: "🍿", filter: "hue-rotate(-41deg) saturate(1.29) brightness(1.07)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-cheese", name: "포근한 치즈 귤", grade: "일반", value: 1700, emoji: "🧀", filter: "hue-rotate(-4deg) saturate(1.42) brightness(0.98)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-carrot", name: "씩씩한 당근 귤", grade: "일반", value: 1800, emoji: "🥕", filter: "hue-rotate(33deg) saturate(1.55) brightness(1.05)", stage: "linear-gradient(180deg,#3a2a6b 0%,#6b4a8c 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "buy", price: 1800 } },
+        { id: "v2-corn", name: "수줍은 옥수수 귤", grade: "일반", value: 2000, emoji: "🌽", filter: "hue-rotate(-51deg) saturate(1.18) brightness(0.96)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-strawberry", name: "졸린 딸기 귤", grade: "일반", value: 2100, emoji: "🍓", filter: "hue-rotate(-14deg) saturate(1.31) brightness(1.03)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-grape", name: "신나는 포도 귤", grade: "일반", value: 2300, emoji: "🍇", filter: "hue-rotate(23deg) saturate(1.44) brightness(1.10)", stage: "linear-gradient(180deg,#4a1d2a 0%,#8c3a52 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-peach", name: "상큼한 복숭아 귤", grade: "일반", value: 2500, emoji: "🍑", filter: "hue-rotate(60deg) saturate(1.57) brightness(1.01)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "buy", price: 2500 } },
+        { id: "v2-lemon", name: "따뜻한 레몬 귤", grade: "일반", value: 2700, emoji: "🍋", filter: "hue-rotate(-24deg) saturate(1.20) brightness(1.08)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-kiwi", name: "시원한 키위 귤", grade: "일반", value: 2900, emoji: "🥝", filter: "hue-rotate(13deg) saturate(1.33) brightness(0.99)", stage: "linear-gradient(180deg,#dff3fb 0%,#e8f9ee 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-pineapple", name: "몽글한 파인애플 귤", grade: "일반", value: 3100, emoji: "🍍", filter: "hue-rotate(50deg) saturate(1.46) brightness(1.06)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-sunflower", name: "반짝이는 해바라기 귤", grade: "일반", value: 3300, emoji: "🌻", filter: "hue-rotate(-34deg) saturate(1.59) brightness(0.97)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "buy", price: 3300 } },
+        { id: "v2-tulip", name: "새콤한 튤립 귤", grade: "일반", value: 3600, emoji: "🌷", filter: "hue-rotate(3deg) saturate(1.22) brightness(1.04)", stage: "linear-gradient(180deg,#d9f2ee 0%,#eefbf3 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-daisy", name: "달콤한 데이지 귤", grade: "일반", value: 3900, emoji: "🌼", filter: "hue-rotate(40deg) saturate(1.35) brightness(1.11)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-clover", name: "포근한 네잎클로버 귤", grade: "일반", value: 4200, emoji: "🍀", filter: "hue-rotate(-44deg) saturate(1.48) brightness(1.02)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-chick", name: "씩씩한 병아리 귤", grade: "일반", value: 4500, emoji: "🐣", filter: "hue-rotate(-7deg) saturate(1.11) brightness(1.09)", stage: "linear-gradient(180deg,#1d2a52 0%,#4a5a8c 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "buy", price: 4500 } },
+        { id: "v2-bunny", name: "수줍은 토끼 귤", grade: "일반", value: 4800, emoji: "🐰", filter: "hue-rotate(30deg) saturate(1.24) brightness(1.00)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-cat", name: "졸린 고양이 귤", grade: "일반", value: 5200, emoji: "🐱", filter: "hue-rotate(-54deg) saturate(1.37) brightness(1.07)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-puppy", name: "신나는 강아지 귤", grade: "일반", value: 5600, emoji: "🐶", filter: "hue-rotate(-17deg) saturate(1.50) brightness(0.98)", stage: "linear-gradient(180deg,#4a1d2a 0%,#8c3a52 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-panda", name: "상큼한 판다 귤", grade: "일반", value: 6100, emoji: "🐼", filter: "hue-rotate(20deg) saturate(1.13) brightness(1.05)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "buy", price: 6100 } },
+        { id: "v2-fox", name: "따뜻한 여우 귤", grade: "일반", value: 6500, emoji: "🦊", filter: "hue-rotate(57deg) saturate(1.26) brightness(0.96)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-frog", name: "시원한 개구리 귤", grade: "일반", value: 7000, emoji: "🐸", filter: "hue-rotate(-27deg) saturate(1.39) brightness(1.03)", stage: "linear-gradient(180deg,#dff3fb 0%,#e8f9ee 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-turtle", name: "몽글한 거북이 귤", grade: "일반", value: 7600, emoji: "🐢", filter: "hue-rotate(10deg) saturate(1.52) brightness(1.10)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-butterfly", name: "반짝이는 나비 귤", grade: "일반", value: 8200, emoji: "🦋", filter: "hue-rotate(47deg) saturate(1.15) brightness(1.01)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "buy", price: 8200 } },
+        { id: "v2-bee", name: "새콤한 꿀벌 귤", grade: "일반", value: 8800, emoji: "🐝", filter: "hue-rotate(-37deg) saturate(1.28) brightness(1.08)", stage: "linear-gradient(180deg,#e6f7e3 0%,#f4ffe8 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-palette", name: "달콤한 팔레트 귤", grade: "일반", value: 9500, emoji: "🎨", filter: "hue-rotate(0deg) saturate(1.41) brightness(0.99)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-guitar", name: "포근한 기타 귤", grade: "일반", value: 10000, emoji: "🎸", filter: "hue-rotate(37deg) saturate(1.54) brightness(1.06)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-trumpet", name: "씩씩한 트럼펫 귤", grade: "일반", value: 11000, emoji: "🎺", filter: "hue-rotate(-47deg) saturate(1.17) brightness(0.97)", stage: "linear-gradient(180deg,#0f3d3e 0%,#1d6a6a 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "buy", price: 11000 } },
+        { id: "v2-soccer", name: "수줍은 축구 귤", grade: "일반", value: 12000, emoji: "⚽", filter: "hue-rotate(-10deg) saturate(1.30) brightness(1.04)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-baseball", name: "졸린 야구 귤", grade: "일반", value: 13000, emoji: "⚾", filter: "hue-rotate(27deg) saturate(1.43) brightness(1.11)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-basketball", name: "신나는 농구 귤", grade: "일반", value: 14000, emoji: "🏀", filter: "hue-rotate(-57deg) saturate(1.56) brightness(1.02)", stage: "linear-gradient(180deg,#e8e4fb 0%,#fdeef7 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-tennis", name: "상큼한 테니스 귤", grade: "일반", value: 15000, emoji: "🎾", filter: "hue-rotate(-20deg) saturate(1.19) brightness(1.09)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "buy", price: 15000 } },
+        { id: "v2-skateboard", name: "따뜻한 스케이트보드 귤", grade: "일반", value: 16000, emoji: "🛹", filter: "hue-rotate(17deg) saturate(1.32) brightness(1.00)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-bicycle", name: "시원한 자전거 귤", grade: "일반", value: 17000, emoji: "🚲", filter: "hue-rotate(54deg) saturate(1.45) brightness(1.07)", stage: "linear-gradient(180deg,#e8e4fb 0%,#fdeef7 78%)",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-camping", name: "몽글한 캠핑 귤", grade: "일반", value: 19000, emoji: "⛺", filter: "hue-rotate(-30deg) saturate(1.58) brightness(0.98)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-beach", name: "반짝이는 해변 귤", grade: "일반", value: 20000, emoji: "🏖️", filter: "hue-rotate(7deg) saturate(1.21) brightness(1.05)", stage: "",
+          desc: "밭에서 우연히 만난 소소한 행복.", obtain: { type: "buy", price: 20000 } },
+        { id: "v2-owl", name: "은은한 부엉이 귤", grade: "희귀", value: 30000, emoji: "🦉", filter: "hue-rotate(-38deg) saturate(1.10) brightness(0.96)", stage: "linear-gradient(180deg,#e6f7e3 0%,#f4ffe8 78%)",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-octopus", name: "청량한 문어 귤", grade: "희귀", value: 33000, emoji: "🐙", filter: "hue-rotate(-1deg) saturate(1.23) brightness(1.03)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-crab", name: "우아한 꽃게 귤", grade: "희귀", value: 36000, emoji: "🦀", filter: "hue-rotate(36deg) saturate(1.36) brightness(1.10)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "buy", price: 36000 } },
+        { id: "v2-whale", name: "신비로운 고래 귤", grade: "희귀", value: 39000, emoji: "🐳", filter: "hue-rotate(-48deg) saturate(1.49) brightness(1.01)", stage: "linear-gradient(180deg,#1d2a52 0%,#4a5a8c 78%)",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-flamingo", name: "용감한 홍학 귤", grade: "희귀", value: 43000, emoji: "🦩", filter: "hue-rotate(-11deg) saturate(1.12) brightness(1.08)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-peacock", name: "고요한 공작 귤", grade: "희귀", value: 47000, emoji: "🦚", filter: "hue-rotate(26deg) saturate(1.25) brightness(0.99)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-parrot", name: "찬란한 앵무새 귤", grade: "희귀", value: 52000, emoji: "🦜", filter: "hue-rotate(-58deg) saturate(1.38) brightness(1.06)", stage: "linear-gradient(180deg,#ffe3ec 0%,#fff3e0 78%)",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "buy", price: 52000 } },
+        { id: "v2-hedgehog", name: "유쾌한 고슴도치 귤", grade: "희귀", value: 57000, emoji: "🦔", filter: "hue-rotate(-21deg) saturate(1.51) brightness(0.97)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-otter", name: "은은한 수달 귤", grade: "희귀", value: 62000, emoji: "🦦", filter: "hue-rotate(16deg) saturate(1.14) brightness(1.04)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-sloth", name: "청량한 나무늘보 귤", grade: "희귀", value: 68000, emoji: "🦥", filter: "hue-rotate(53deg) saturate(1.27) brightness(1.11)", stage: "linear-gradient(180deg,#fff1c9 0%,#ffe9d6 78%)",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-koala", name: "우아한 코알라 귤", grade: "희귀", value: 75000, emoji: "🐨", filter: "hue-rotate(-31deg) saturate(1.40) brightness(1.02)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "buy", price: 75000 } },
+        { id: "v2-kangaroo", name: "신비로운 캥거루 귤", grade: "희귀", value: 82000, emoji: "🦘", filter: "hue-rotate(6deg) saturate(1.53) brightness(1.09)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-alpaca", name: "용감한 알파카 귤", grade: "희귀", value: 89000, emoji: "🦙", filter: "hue-rotate(43deg) saturate(1.16) brightness(1.00)", stage: "linear-gradient(180deg,#ffe9d6 0%,#fff6e0 78%)",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-magician", name: "고요한 마술사 귤", grade: "희귀", value: 98000, emoji: "🎩", filter: "hue-rotate(-41deg) saturate(1.29) brightness(1.07)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-detective", name: "찬란한 탐정 귤", grade: "희귀", value: 110000, emoji: "🕵️", filter: "hue-rotate(-4deg) saturate(1.42) brightness(0.98)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "buy", price: 110000 } },
+        { id: "v2-chef", name: "유쾌한 요리사 귤", grade: "희귀", value: 120000, emoji: "👩‍🍳", filter: "hue-rotate(33deg) saturate(1.55) brightness(1.05)", stage: "linear-gradient(180deg,#dbeafe 0%,#e0f2fe 78%)",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-theater", name: "은은한 연극 귤", grade: "희귀", value: 130000, emoji: "🎭", filter: "hue-rotate(-51deg) saturate(1.18) brightness(0.96)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-circus", name: "청량한 서커스 귤", grade: "희귀", value: 140000, emoji: "🎪", filter: "hue-rotate(-14deg) saturate(1.31) brightness(1.03)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-carousel", name: "우아한 회전목마 귤", grade: "희귀", value: 150000, emoji: "🎠", filter: "hue-rotate(23deg) saturate(1.44) brightness(1.10)", stage: "linear-gradient(180deg,#fff1c9 0%,#ffe9d6 78%)",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "buy", price: 150000 } },
+        { id: "v2-ferris", name: "신비로운 관람차 귤", grade: "희귀", value: 170000, emoji: "🎡", filter: "hue-rotate(60deg) saturate(1.57) brightness(1.01)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-helicopter", name: "용감한 헬리콥터 귤", grade: "희귀", value: 190000, emoji: "🚁", filter: "hue-rotate(-24deg) saturate(1.20) brightness(1.08)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-yacht", name: "고요한 요트 귤", grade: "희귀", value: 200000, emoji: "⛵", filter: "hue-rotate(13deg) saturate(1.33) brightness(0.99)", stage: "linear-gradient(180deg,#fff1c9 0%,#ffe9d6 78%)",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-castle", name: "찬란한 작은 성 귤", grade: "희귀", value: 220000, emoji: "🏰", filter: "hue-rotate(50deg) saturate(1.46) brightness(1.06)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "buy", price: 220000 } },
+        { id: "v2-tower", name: "유쾌한 전망탑 귤", grade: "희귀", value: 240000, emoji: "🗼", filter: "hue-rotate(-34deg) saturate(1.59) brightness(0.97)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-snowflake", name: "은은한 눈꽃 귤", grade: "희귀", value: 270000, emoji: "❄️", filter: "hue-rotate(3deg) saturate(1.22) brightness(1.04)", stage: "linear-gradient(180deg,#3a2a6b 0%,#6b4a8c 78%)",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-flame", name: "청량한 불꽃 귤", grade: "희귀", value: 290000, emoji: "🔥", filter: "hue-rotate(40deg) saturate(1.35) brightness(1.11)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-lightning", name: "우아한 번개 귤", grade: "희귀", value: 320000, emoji: "⚡", filter: "hue-rotate(-44deg) saturate(1.48) brightness(1.02)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "buy", price: 320000 } },
+        { id: "v2-wave", name: "신비로운 파도 귤", grade: "희귀", value: 350000, emoji: "🌊", filter: "hue-rotate(-7deg) saturate(1.11) brightness(1.09)", stage: "linear-gradient(180deg,#dbeafe 0%,#e0f2fe 78%)",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-mushroom", name: "용감한 버섯 귤", grade: "희귀", value: 380000, emoji: "🍄", filter: "hue-rotate(30deg) saturate(1.24) brightness(1.00)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-violin", name: "고요한 바이올린 귤", grade: "희귀", value: 420000, emoji: "🎻", filter: "hue-rotate(-54deg) saturate(1.37) brightness(1.07)", stage: "",
+          desc: "농장 어딘가에서 반짝이던 특별한 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-unicorn", name: "위풍당당한 유니콘 귤", grade: "영웅", value: 650000, emoji: "🦄", filter: "hue-rotate(-38deg) saturate(1.10) brightness(0.96)", stage: "linear-gradient(180deg,#dbeafe 0%,#e0f2fe 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-eagle", name: "눈부신 독수리 귤", grade: "영웅", value: 770000, emoji: "🦅", filter: "hue-rotate(-1deg) saturate(1.23) brightness(1.03)", stage: "linear-gradient(180deg,#0f3d3e 0%,#1d6a6a 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-lion", name: "강인한 사자 귤", grade: "영웅", value: 900000, emoji: "🦁", filter: "hue-rotate(36deg) saturate(1.36) brightness(1.10)", stage: "linear-gradient(180deg,#fff1c9 0%,#ffe9d6 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-tiger", name: "전설적인 호랑이 귤", grade: "영웅", value: 1100000, emoji: "🐯", filter: "hue-rotate(-48deg) saturate(1.49) brightness(1.01)", stage: "linear-gradient(180deg,#1d2a52 0%,#4a5a8c 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "buy", price: 1100000 } },
+        { id: "v2-wolf", name: "고귀한 늑대 귤", grade: "영웅", value: 1300000, emoji: "🐺", filter: "hue-rotate(-11deg) saturate(1.12) brightness(1.08)", stage: "linear-gradient(180deg,#ffe3ec 0%,#fff3e0 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "cond", text: "클릭 3,000번", req: function (s) { return s.clicks >= 3000; } } },
+        { id: "v2-shark", name: "위풍당당한 상어 귤", grade: "영웅", value: 1500000, emoji: "🦈", filter: "hue-rotate(26deg) saturate(1.25) brightness(0.99)", stage: "linear-gradient(180deg,#ffe9d6 0%,#fff6e0 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-crocodile", name: "눈부신 악어 귤", grade: "영웅", value: 1700000, emoji: "🐊", filter: "hue-rotate(-58deg) saturate(1.38) brightness(1.06)", stage: "linear-gradient(180deg,#e6f7e3 0%,#f4ffe8 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-dino", name: "강인한 공룡 귤", grade: "영웅", value: 2100000, emoji: "🦖", filter: "hue-rotate(-21deg) saturate(1.51) brightness(0.97)", stage: "linear-gradient(180deg,#e6f7e3 0%,#f4ffe8 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-robot", name: "전설적인 로봇 귤", grade: "영웅", value: 2400000, emoji: "🤖", filter: "hue-rotate(16deg) saturate(1.14) brightness(1.04)", stage: "linear-gradient(180deg,#3a2a6b 0%,#6b4a8c 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "buy", price: 2400000 } },
+        { id: "v2-alien", name: "고귀한 외계인 귤", grade: "영웅", value: 2900000, emoji: "👽", filter: "hue-rotate(53deg) saturate(1.27) brightness(1.11)", stage: "linear-gradient(180deg,#fff1c9 0%,#ffe9d6 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-wizard", name: "위풍당당한 마법사 귤", grade: "영웅", value: 3400000, emoji: "🧙", filter: "hue-rotate(-31deg) saturate(1.40) brightness(1.02)", stage: "linear-gradient(180deg,#1d2a52 0%,#4a5a8c 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-fairy", name: "눈부신 요정 귤", grade: "영웅", value: 4000000, emoji: "🧚", filter: "hue-rotate(6deg) saturate(1.53) brightness(1.09)", stage: "linear-gradient(180deg,#ffe3ec 0%,#fff3e0 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "cond", text: "누적 수확 5,000만 귤", req: function (s) { return s.total >= 50000000; } } },
+        { id: "v2-mermaid", name: "강인한 인어 귤", grade: "영웅", value: 4700000, emoji: "🧜", filter: "hue-rotate(43deg) saturate(1.16) brightness(1.00)", stage: "linear-gradient(180deg,#dbeafe 0%,#e0f2fe 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-hero", name: "전설적인 히어로 귤", grade: "영웅", value: 5500000, emoji: "🦸", filter: "hue-rotate(-41deg) saturate(1.29) brightness(1.07)", stage: "linear-gradient(180deg,#3a2a6b 0%,#6b4a8c 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "buy", price: 5500000 } },
+        { id: "v2-ninja", name: "고귀한 닌자 귤", grade: "영웅", value: 6500000, emoji: "🥷", filter: "hue-rotate(-4deg) saturate(1.42) brightness(0.98)", stage: "linear-gradient(180deg,#e6f7e3 0%,#f4ffe8 78%)",
+          desc: "과수원의 영웅으로 불리는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-shooting-star", name: "태초의 별똥별 귤", grade: "전설", value: 9000000, emoji: "🌠", filter: "sepia(.35) saturate(1.9) brightness(1.1) hue-rotate(-38deg)", stage: "linear-gradient(180deg,#dff3fb 0%,#e8f9ee 78%)",
+          desc: "수확의 전설로만 전해지는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-comet", name: "영원의 혜성 귤", grade: "전설", value: 13000000, emoji: "☄️", filter: "sepia(.35) saturate(1.9) brightness(1.1) hue-rotate(-1deg)", stage: "linear-gradient(180deg,#0f3d3e 0%,#1d6a6a 78%)",
+          desc: "수확의 전설로만 전해지는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-planet", name: "천상의 행성 귤", grade: "전설", value: 19000000, emoji: "🪐", filter: "sepia(.35) saturate(1.9) brightness(1.1) hue-rotate(36deg)", stage: "linear-gradient(180deg,#e8e4fb 0%,#fdeef7 78%)",
+          desc: "수확의 전설로만 전해지는 귤.", obtain: { type: "buy", price: 19000000 } },
+        { id: "v2-moon", name: "절대적인 초승달 귤", grade: "전설", value: 28000000, emoji: "🌙", filter: "sepia(.35) saturate(1.9) brightness(1.1) hue-rotate(-48deg)", stage: "linear-gradient(180deg,#dbeafe 0%,#e0f2fe 78%)",
+          desc: "수확의 전설로만 전해지는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-sun", name: "신성한 태양 귤", grade: "전설", value: 42000000, emoji: "☀️", filter: "sepia(.35) saturate(1.9) brightness(1.1) hue-rotate(-11deg)", stage: "linear-gradient(180deg,#4a1d2a 0%,#8c3a52 78%)",
+          desc: "수확의 전설로만 전해지는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } },
+        { id: "v2-orb", name: "무한한 수정구 귤", grade: "전설", value: 61000000, emoji: "🔮", filter: "sepia(.35) saturate(1.9) brightness(1.1) hue-rotate(26deg)", stage: "linear-gradient(180deg,#e8e4fb 0%,#fdeef7 78%)",
+          desc: "수확의 전설로만 전해지는 귤.", obtain: { type: "cond", text: "황금귤 25번 잡기", req: function (s) { return s.goldenClicks >= 25; } } },
+        { id: "v2-trophy", name: "최후의 트로피 귤", grade: "전설", value: 90000000, emoji: "🏆", filter: "sepia(.35) saturate(1.9) brightness(1.1) hue-rotate(-58deg)", stage: "linear-gradient(180deg,#ffe3ec 0%,#fff3e0 78%)",
+          desc: "수확의 전설로만 전해지는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } }
       ];
 
       var SEED_BASE = 50000; // 이번 시즌 수확량 기준 씨앗 계산
@@ -709,9 +971,8 @@
         return Math.min(k.value * 3, Math.max(k.value * 0.3, price));
       }
       function freshMarket() {
-        var prices = {}, history = {};
-        SKINS.forEach(function (k) { prices[k.id] = k.value; history[k.id] = [k.value]; });
-        return { prices: prices, history: history, lastTick: Date.now() };
+        // 구버전 체험판 데이터는 저장 코드 호환용으로만 유지해요. 비워 둬서 저장 크기를 줄입니다.
+        return { prices: {}, history: {}, lastTick: Date.now() };
       }
 
       /* ================= state ================= */
@@ -747,6 +1008,115 @@
       }
       function trimNum(s) { return s.replace(/\.?0+$/, ""); }
       function $(id) { return document.getElementById(id); }
+
+
+      /* ================= settings: 알림 · 저사양 · PWA ================= */
+      var SETTINGS_KEY = "gyulgyul-farm-settings-v1";
+      var settings = { notifications: false, lowSpec: false };
+      try {
+        var savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+        if (typeof savedSettings.notifications === "boolean") settings.notifications = savedSettings.notifications;
+        if (typeof savedSettings.lowSpec === "boolean") settings.lowSpec = savedSettings.lowSpec;
+      } catch (e) { /* 기본값 사용 */ }
+      function saveSettings() {
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+      }
+      var swRegistration = null;
+      function notify(title, body) {
+        if (!settings.notifications) return;
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        var opts = { body: body, icon: "icon-192.png", badge: "icon-192.png", tag: "gyulgyul-farm" };
+        try {
+          if (swRegistration && swRegistration.showNotification) {
+            swRegistration.showNotification(title, opts);
+          } else {
+            new Notification(title, opts);
+          }
+        } catch (e) { /* 알림 실패는 무시 */ }
+      }
+      var lastDailyNotifyDay = "";
+      function maybeNotifyDaily() {
+        if (state.lastDaily === dayKey()) return;
+        if (lastDailyNotifyDay === dayKey()) return;
+        lastDailyNotifyDay = dayKey();
+        notify("오늘의 귤을 받을 수 있어요", "귤귤 농장에 들러 출석 보상을 받아 가세요.");
+      }
+      function applySettings() {
+        document.body.classList.toggle("low-spec", settings.lowSpec);
+        var nb = $("notifyBtn"), lb = $("lowSpecBtn");
+        if (nb) {
+          nb.textContent = settings.notifications ? "알림 끄기" : "알림 켜기";
+          nb.setAttribute("aria-pressed", settings.notifications ? "true" : "false");
+        }
+        if (lb) {
+          lb.textContent = settings.lowSpec ? "저사양 모드 켜짐" : "저사양 모드";
+          lb.setAttribute("aria-pressed", settings.lowSpec ? "true" : "false");
+        }
+      }
+      function initSettingsButtons() {
+        applySettings();
+        $("notifyBtn").addEventListener("click", function () {
+          if (settings.notifications) {
+            settings.notifications = false; saveSettings(); applySettings();
+            toast("알림을 껐어요.");
+            return;
+          }
+          if (!("Notification" in window)) {
+            toast("이 브라우저는 알림을 지원하지 않아요. 앱으로 설치하면 알림을 받을 수 있어요.");
+            return;
+          }
+          Notification.requestPermission().then(function (perm) {
+            if (perm === "granted") {
+              settings.notifications = true; saveSettings(); applySettings();
+              toast("알림을 켰어요. 오늘의 귤과 황금귤 소식을 알려드릴게요.");
+              notify("귤귤 농장 알림이 켜졌어요", "오늘의 귤 보상과 황금귤 등장 소식을 알려드릴게요.");
+            } else {
+              toast("알림 권한이 허용되지 않았어요. 브라우저 설정에서 허용할 수 있어요.");
+            }
+          });
+        });
+        $("lowSpecBtn").addEventListener("click", function () {
+          settings.lowSpec = !settings.lowSpec; saveSettings(); applySettings();
+          toast(settings.lowSpec
+            ? "저사양 모드를 켰어요. 장식 애니메이션을 줄여 배터리와 메모리를 아껴요."
+            : "저사양 모드를 껐어요.");
+        });
+        /* PWA 설치 */
+        var deferredPrompt = null;
+        var installBtn = $("installBtn");
+        var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+        window.addEventListener("beforeinstallprompt", function (e) {
+          e.preventDefault();
+          deferredPrompt = e;
+          if (!standalone) installBtn.hidden = false;
+        });
+        if (isIos && !standalone) installBtn.hidden = false;
+        installBtn.addEventListener("click", function () {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then(function (choice) {
+              if (choice.outcome === "accepted") installBtn.hidden = true;
+              deferredPrompt = null;
+            });
+          } else if (isIos) {
+            openModal("홈 화면에 추가하기",
+              "Safari 아래쪽 <b>공유 버튼</b>을 누른 뒤 <b>'홈 화면에 추가'</b>를 선택하면 앱처럼 설치돼요. 설치하면 오프라인에서도 열리고 알림도 받을 수 있어요.",
+              "알겠어요", null);
+          } else {
+            toast("브라우저 메뉴에서 '앱 설치' 또는 '홈 화면에 추가'를 선택해 주세요.");
+          }
+        });
+        window.addEventListener("appinstalled", function () {
+          installBtn.hidden = true;
+          toast("귤귤 농장이 설치됐어요. 홈 화면에서 바로 열 수 있어요.");
+        });
+        if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+          navigator.serviceWorker.register("sw.js").then(function (reg) {
+            swRegistration = reg;
+          }).catch(function () { /* 오프라인 캐시 없이도 게임은 동작 */ });
+        }
+      }
 
       function totalOwned(s) {
         var t = 0;
@@ -1013,8 +1383,66 @@
       function ownedSkinKinds() {
         return SKINS.filter(function (k) { return ownsSkin(k.id); }).length;
       }
+      var skinVersion = 0;
       function addSkin(id, n) {
         state.skins[id] = skinQty(id) + (n || 1);
+        skinVersion++;
+      }
+
+      /* ---------- 클릭 드롭 (무료 플레이 보상) ----------
+         클릭 1회당 전체 약 1%: 일반 0.70% · 희귀 0.22% · 영웅 0.07% · 전설 0.01%
+         등급 안에서는 기준 가치가 낮을수록 조금 더 잘 나와요. */
+      var DROP_RATES = [
+        { grade: "일반", rate: 0.0070 },
+        { grade: "희귀", rate: 0.0022 },
+        { grade: "영웅", rate: 0.0007 },
+        { grade: "전설", rate: 0.0001 }
+      ];
+      var dropPool = {};
+      SKINS.forEach(function (k) {
+        if (k.obtain.type !== "drop") return;
+        if (!dropPool[k.grade]) dropPool[k.grade] = [];
+        dropPool[k.grade].push(k);
+      });
+      function rollSkinDrop(rand) {
+        var r = (typeof rand === "number" ? rand : Math.random());
+        var acc = 0, grade = null;
+        for (var i = 0; i < DROP_RATES.length; i++) {
+          acc += DROP_RATES[i].rate;
+          if (r < acc) { grade = DROP_RATES[i].grade; break; }
+        }
+        if (!grade) return null;
+        var pool = dropPool[grade];
+        if (!pool || !pool.length) return null;
+        var totalW = 0, weights = pool.map(function (k) {
+          var w = 1 / Math.sqrt(k.value);
+          totalW += w;
+          return w;
+        });
+        var pick = Math.random() * totalW;
+        for (var j = 0; j < pool.length; j++) {
+          pick -= weights[j];
+          if (pick <= 0) return pool[j];
+        }
+        return pool[pool.length - 1];
+      }
+      function maybeDropSkin() {
+        var k = rollSkinDrop();
+        if (!k) return;
+        var first = !ownsSkin(k.id);
+        addSkin(k.id);
+        var fruit = $("bigFruit");
+        fruit.classList.remove("drop-flash");
+        void fruit.offsetWidth;
+        fruit.classList.add("drop-flash");
+        toast("스킨 드롭! " + (k.emoji ? k.emoji + " " : "") + k.name + " (" + k.grade + ")" +
+          (first ? " — 스킨 탭에서 장착하세요." : " — 보유 " + skinQty(k.id) + "개가 됐어요."));
+        beep(k.grade === "전설" ? 1568 : 1318, 0.22, "triangle");
+        if (k.grade === "전설" && document.hidden) {
+          notify("전설 스킨 드롭!", k.name + " 스킨을 얻었어요.");
+        }
+        renderSkins(true);
+        autoSave();
       }
       var lastAppliedSkin = "";
       function applySkin() {
@@ -1060,27 +1488,49 @@
         autoSave();
       }
       var lastSkinKey = "";
+      var skinShowLimit = 48;
+      function filteredSkins() {
+        var q = ($("skinSearch").value || "").trim();
+        var grade = $("skinGrade").value;
+        var sort = $("skinSort").value;
+        var list = SKINS.filter(function (k) {
+          if (grade === "owned") { if (!ownsSkin(k.id)) return false; }
+          else if (grade !== "all" && k.grade !== grade) return false;
+          if (q && k.name.indexOf(q) < 0) return false;
+          return true;
+        });
+        if (sort === "value") list.sort(function (a, b) { return b.value - a.value; });
+        else if (sort === "valueAsc") list.sort(function (a, b) { return a.value - b.value; });
+        else if (sort === "name") list.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+        return list;
+      }
       function renderSkins(force) {
-        var affordable = SKINS.filter(function (k) {
-          return k.obtain.type === "buy" && !ownsSkin(k.id) && state.bank >= k.obtain.price;
-        }).length;
+        var affordable = 0;
+        SKINS.forEach(function (k) {
+          if (k.obtain.type === "buy" && !ownsSkin(k.id) && state.bank >= k.obtain.price) affordable++;
+        });
         var badge = $("skinBadge");
         badge.hidden = affordable === 0;
         badge.textContent = affordable;
-        var key = JSON.stringify(state.skins) + "|" + state.equippedSkin + "|" +
-          SKINS.map(function (k) {
-            return k.obtain.type === "buy" && state.bank >= k.obtain.price ? 1 : 0;
-          }).join("");
+        if ($("panel-skin").hidden && !force) return;
+        var key = skinVersion + "|" + state.equippedSkin + "|" + affordable + "|" +
+          $("skinSearch").value + "|" + $("skinGrade").value + "|" + $("skinSort").value + "|" + skinShowLimit;
         if (!force && key === lastSkinKey) return;
         lastSkinKey = key;
         $("skinCount").textContent = "(" + ownedSkinKinds() + "/" + SKINS.length + " 보유)";
         var list = $("skinList");
         list.innerHTML = "";
-        SKINS.forEach(function (k) {
+        var filtered = filteredSkins();
+        if (!filtered.length) {
+          list.innerHTML = '<p class="empty-note">조건에 맞는 스킨이 없어요. 검색어나 등급을 바꿔 보세요.</p>';
+        }
+        var frag = document.createDocumentFragment();
+        filtered.slice(0, skinShowLimit).forEach(function (k) {
           var owned = ownsSkin(k.id);
           var equipped = state.equippedSkin === k.id;
           var obtainText = k.obtain.type === "buy"
             ? "귤 " + fmt(k.obtain.price) + "개로 구매"
+            : k.obtain.type === "drop" ? "클릭 드롭으로 획득 (약 1% 확률)"
             : k.obtain.type === "cond" ? "조건: " + k.obtain.text : k.obtain.text;
           var div = document.createElement("div");
           div.className = "item";
@@ -1109,15 +1559,30 @@
             btn.setAttribute("aria-label", k.name + " 스킨 " + fmt(k.obtain.price) + "귤에 구매");
             btn.addEventListener("click", function () { buySkin(k); });
           } else {
-            btn.textContent = "잠김";
+            btn.textContent = k.obtain.type === "drop" ? "드롭 대기" : "잠김";
             btn.classList.add("locked-btn");
             btn.disabled = true;
           }
           div.appendChild(btn);
-          list.appendChild(div);
+          frag.appendChild(div);
         });
+        list.appendChild(frag);
+        var more = $("skinMoreBtn");
+        more.hidden = filtered.length <= skinShowLimit;
+        if (!more.hidden) {
+          more.textContent = "더 보기 (" + Math.min(skinShowLimit, filtered.length) + "/" + filtered.length + ")";
+        }
       }
-
+      (function initSkinControls() {
+        var timer = null;
+        $("skinSearch").addEventListener("input", function () {
+          clearTimeout(timer);
+          timer = setTimeout(function () { skinShowLimit = 48; renderSkins(true); }, 150);
+        });
+        $("skinGrade").addEventListener("change", function () { skinShowLimit = 48; renderSkins(true); });
+        $("skinSort").addEventListener("change", function () { skinShowLimit = 48; renderSkins(true); });
+        $("skinMoreBtn").addEventListener("click", function () { skinShowLimit += 48; renderSkins(true); });
+      })();
 
       /* ---------- market (실제 거래소: Supabase) ---------- */
       /* Project URL과 anon key는 공개 클라이언트 키예요. service_role 키는 절대 넣지 마세요. */
@@ -1169,6 +1634,156 @@
         if (t !== lastWalletLocal) { lastWalletLocal = t; el.textContent = t; }
       }
 
+
+      /* ---------- 계정: 이메일 회원가입/로그인 (익명 계정 연결 우선) ---------- */
+      var authListenerOn = false;
+      function ensureSbClient() {
+        if (!window.supabase || !window.supabase.createClient) return null;
+        if (!sb) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        if (!authListenerOn && sb.auth.onAuthStateChange) {
+          authListenerOn = true;
+          sb.auth.onAuthStateChange(function (event, session) {
+            sbUser = session ? session.user : null;
+            renderAccount();
+          });
+        }
+        return sb;
+      }
+      function isAnonUser(u) {
+        return !!u && (u.is_anonymous === true ||
+          (u.app_metadata && u.app_metadata.provider === "anonymous") || !u.email);
+      }
+      function renderAccount() {
+        var status = $("accountStatus");
+        if (!status) return;
+        var loggedIn = !!sbUser && !isAnonUser(sbUser);
+        $("signOutBtn").hidden = !sbUser;
+        $("authForm").hidden = loggedIn;
+        $("signUpBtn").hidden = loggedIn;
+        $("signInBtn").hidden = loggedIn;
+        if (loggedIn) {
+          status.textContent = sbUser.email + " 계정으로 로그인했어요. 다른 기기에서도 같은 지갑과 스킨을 쓸 수 있어요.";
+        } else if (sbUser) {
+          status.textContent = "익명 계정으로 이용 중이에요. 아래에서 회원가입하면 지금 지갑과 스킨이 그대로 계정에 연결돼요.";
+        } else {
+          status.textContent = "거래소를 열면 익명 계정이 자동으로 만들어져요. 회원가입하면 다른 기기에서도 지갑과 스킨을 이어 쓸 수 있어요.";
+        }
+      }
+      async function connectAs(user) {
+        sbUser = user;
+        var prof = await sb.rpc("ensure_profile");
+        if (prof.error) throw prof.error;
+        sbProfile = prof.data;
+        sbReady = true;
+        $("mktBody").hidden = false;
+        $("nickInput").value = sbProfile.nickname || "";
+        setMarketStatus(isAnonUser(user)
+          ? "연결됐어요. 익명 계정이라 이 브라우저에서만 이어져요. 위에서 회원가입하면 지갑과 스킨이 계정에 연결돼요."
+          : "연결됐어요. " + (user.email || "회원") + " 계정의 지갑과 스킨을 불러왔어요.");
+        renderAccount();
+        await refreshMarket();
+      }
+      function authInputs() {
+        var email = $("authEmail").value.trim();
+        var password = $("authPassword").value;
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast("이메일 주소를 확인해 주세요."); return null; }
+        if (password.length < 6) { toast("비밀번호는 6자 이상으로 정해 주세요."); return null; }
+        return { email: email, password: password };
+      }
+      function authErrText(e) {
+        var msg = (e && e.message) || "";
+        if (/already registered|already been registered|User already/i.test(msg)) {
+          return "이미 가입된 이메일이에요. 아래 로그인 버튼으로 로그인해 주세요.";
+        }
+        if (/Invalid login credentials/i.test(msg)) return "이메일 또는 비밀번호가 맞지 않아요.";
+        if (/Email not confirmed/i.test(msg)) return "이메일 인증이 아직 안 됐어요. 받은 메일의 인증 링크를 눌러 주세요.";
+        if (/Password should be/i.test(msg)) return "비밀번호는 6자 이상으로 정해 주세요.";
+        return sbErrText(e);
+      }
+      async function handleSignUp() {
+        var input = authInputs();
+        if (!input) return;
+        if (!ensureSbClient()) { toast("연결 모듈을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); return; }
+        if (sbBusy) return;
+        sbBusy = true;
+        try {
+          var sess = await sb.auth.getSession();
+          var user = sess.data.session ? sess.data.session.user : null;
+          if (user && isAnonUser(user)) {
+            /* 익명 계정에 이메일/비밀번호를 붙여 지갑·스킨을 그대로 유지 */
+            var upd = await sb.auth.updateUser({ email: input.email, password: input.password });
+            if (upd.error) throw upd.error;
+            $("authPassword").value = "";
+            toast("회원가입했어요. 지금 지갑과 스킨이 계정에 연결됐어요. 인증 메일이 오면 링크를 눌러 주세요.");
+            sbBusy = false;
+            await connectAs(upd.data.user || user);
+            return;
+          }
+          var res = await sb.auth.signUp({ email: input.email, password: input.password });
+          if (res.error) throw res.error;
+          $("authPassword").value = "";
+          sbBusy = false;
+          if (res.data.session && res.data.user) {
+            toast("회원가입하고 로그인했어요.");
+            await connectAs(res.data.user);
+          } else {
+            toast("인증 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해 주세요.");
+            renderAccount();
+          }
+        } catch (e) {
+          sbBusy = false;
+          $("authPassword").value = "";
+          setMarketError("회원가입에 실패했어요: " + authErrText(e));
+          toast("회원가입에 실패했어요: " + authErrText(e));
+        }
+      }
+      async function doSignIn(input) {
+        var res = await sb.auth.signInWithPassword({ email: input.email, password: input.password });
+        if (res.error) throw res.error;
+        $("authPassword").value = "";
+        toast("로그인했어요.");
+        await connectAs(res.data.user);
+      }
+      async function handleSignIn() {
+        var input = authInputs();
+        if (!input) return;
+        if (!ensureSbClient()) { toast("연결 모듈을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); return; }
+        if (sbBusy) return;
+        var sess = await sb.auth.getSession();
+        var user = sess.data.session ? sess.data.session.user : null;
+        var run = async function () {
+          sbBusy = true;
+          try { await doSignIn(input); }
+          catch (e) {
+            $("authPassword").value = "";
+            setMarketError("로그인에 실패했어요: " + authErrText(e));
+            toast("로그인에 실패했어요: " + authErrText(e));
+          } finally { sbBusy = false; }
+        };
+        if (user && isAnonUser(user)) {
+          openModal("계정을 바꿀까요?",
+            "로그인하면 익명 계정의 지갑·스킨 대신 <b>로그인한 계정</b>의 지갑·스킨으로 바뀌어요. 익명 계정의 자산은 옮겨지지 않아요. 지금 자산을 지키려면 회원가입으로 계정을 연결하세요.",
+            "로그인하기", run);
+        } else {
+          run();
+        }
+      }
+      async function handleSignOut() {
+        if (!ensureSbClient() || sbBusy) return;
+        sbBusy = true;
+        try {
+          await sb.auth.signOut();
+          sbUser = null; sbProfile = null; sbReady = false;
+          sbData = { prices: {}, history: {}, listings: [], inventory: {}, claims: {}, nicknames: {} };
+          $("mktBody").hidden = true;
+          setMarketStatus("로그아웃했어요. 거래소를 다시 열면 익명 계정으로 연결돼요.");
+          renderAccount();
+          toast("로그아웃했어요.");
+        } catch (e) {
+          toast("로그아웃에 실패했어요: " + authErrText(e));
+        } finally { sbBusy = false; }
+      }
+
       function openMarket() {
         renderMarket();
         if (!sbReady) { initMarket(); return; }
@@ -1177,7 +1792,7 @@
 
       async function initMarket() {
         if (sbBusy) return;
-        if (!window.supabase || !window.supabase.createClient) {
+        if (!ensureSbClient()) {
           setMarketError("거래소 연결 모듈을 불러오지 못했어요. 인터넷 연결을 확인하고 거래소 탭을 다시 열어 주세요. 게임은 그대로 즐길 수 있어요.");
           setMarketStatus("거래소에 연결하지 못했어요.");
           return;
@@ -1186,24 +1801,16 @@
         setMarketError("");
         setMarketStatus("거래소에 연결하는 중이에요…");
         try {
-          if (!sb) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
           var sess = await sb.auth.getSession();
           if (sess.error) throw sess.error;
-          sbUser = sess.data.session ? sess.data.session.user : null;
-          if (!sbUser) {
+          var user = sess.data.session ? sess.data.session.user : null;
+          if (!user) {
             var anon = await sb.auth.signInAnonymously();
             if (anon.error) throw anon.error;
-            sbUser = anon.data.user;
+            user = anon.data.user;
           }
-          var prof = await sb.rpc("ensure_profile");
-          if (prof.error) throw prof.error;
-          sbProfile = prof.data;
-          sbReady = true;
-          $("mktBody").hidden = false;
-          $("nickInput").value = sbProfile.nickname || "";
-          setMarketStatus("연결됐어요. 익명 계정이라 이 브라우저에서만 이어져요. 브라우저 데이터를 지우면 지갑과 스킨을 잃을 수 있어요.");
           sbBusy = false;
-          await refreshMarket();
+          await connectAs(user);
         } catch (e) {
           sbBusy = false;
           setMarketError("거래소에 연결하지 못했어요: " + sbErrText(e) + " 게임은 그대로 즐길 수 있어요.");
@@ -1218,7 +1825,7 @@
           var results = await Promise.all([
             sb.from("market_prices").select("*"),
             sb.from("listings").select("*").eq("status", "active").order("price", { ascending: true }).limit(200),
-            sb.from("price_history").select("skin_id,price,created_at").order("created_at", { ascending: false }).limit(360),
+            sb.from("price_history").select("skin_id,price,created_at").order("created_at", { ascending: false }).limit(700),
             sb.from("inventory").select("*").eq("user_id", sbUser.id),
             sb.from("skin_sync_claims").select("skin_id").eq("user_id", sbUser.id),
             sb.from("profiles").select("*").eq("id", sbUser.id).single()
@@ -1305,7 +1912,7 @@
         } else if (!syncable.length) {
           syncList.innerHTML = '<p class="mkt-empty">등록할 로컬 스킨이 없어요. 스킨 탭에서 스킨을 모으면 여기에 나타나요.</p>';
         }
-        syncable.forEach(function (k) {
+        syncable.slice(0, 40).forEach(function (k) {
           var div = document.createElement("div");
           div.className = "item";
           div.innerHTML = skinPreviewHtml(k) +
@@ -1327,7 +1934,7 @@
         if (!invSkins.length) {
           invList.innerHTML = '<p class="mkt-empty">거래소 인벤토리가 비어 있어요. 로컬 스킨을 등록하거나 판매 목록에서 사 보세요.</p>';
         }
-        invSkins.forEach(function (k) {
+        invSkins.slice(0, 60).forEach(function (k) {
           var div = document.createElement("div");
           div.className = "item";
           div.innerHTML = skinPreviewHtml(k) +
@@ -1396,10 +2003,17 @@
           listingList.appendChild(div);
         });
 
-        /* 시세 */
+        /* 시세 (검색 + 최대 40개만 렌더링해 가볍게) */
         var priceList = $("priceList");
         priceList.innerHTML = "";
-        SKINS.forEach(function (k) {
+        var priceQuery = ($("priceSearch").value || "").trim();
+        var priceSkins = SKINS.filter(function (k) {
+          return !priceQuery || k.name.indexOf(priceQuery) >= 0;
+        });
+        if (!priceSkins.length) {
+          priceList.innerHTML = '<p class="mkt-empty">검색에 맞는 스킨이 없어요.</p>';
+        }
+        priceSkins.slice(0, 40).forEach(function (k) {
           var row = sbData.prices[k.id];
           var price = row ? Number(row.current_price) : k.value;
           var chg = (price / k.value - 1) * 100;
@@ -1418,6 +2032,12 @@
             sparklineFrom(sbData.history[k.id], k.value) + '</span>';
           priceList.appendChild(div);
         });
+        if (priceSkins.length > 40) {
+          var note = document.createElement("p");
+          note.className = "mkt-empty";
+          note.textContent = "스킨이 많아 처음 40개만 보여줘요. 위 검색으로 원하는 스킨을 찾아보세요. (전체 " + priceSkins.length + "종)";
+          priceList.appendChild(note);
+        }
       }
 
       async function sbAction(fn) {
@@ -1540,11 +2160,24 @@
           toast("닉네임을 '" + name + "'(으)로 바꿨어요.");
         });
       });
+      $("signUpBtn").addEventListener("click", handleSignUp);
+      $("signInBtn").addEventListener("click", handleSignIn);
+      $("signOutBtn").addEventListener("click", handleSignOut);
+      $("authPassword").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") handleSignIn();
+      });
+      (function () {
+        var t = null;
+        $("priceSearch").addEventListener("input", function () {
+          clearTimeout(t);
+          t = setTimeout(function () { if (sbReady) renderMarketData(); }, 150);
+        });
+      })();
       $("mktRefreshBtn").addEventListener("click", function () {
         if (sbReady) refreshMarket(); else initMarket();
       });
       setInterval(function () {
-        if (sbReady && !$("panel-market").hidden && Date.now() - sbLastFetch > 25000) refreshMarket();
+        if (sbReady && !document.hidden && !$("panel-market").hidden && Date.now() - sbLastFetch > 25000) refreshMarket();
       }, 30000);
 
       function renderRecords() {
@@ -1575,6 +2208,7 @@
         }).join("");
       }
 
+      var lastListRender = 0;
       function renderAll() {
         $("bankAmount").textContent = fmt(state.bank);
         $("rateAmount").textContent = fmtRate(currentRate());
@@ -1589,13 +2223,18 @@
         }
         renderDaily();
         applySkin();
-        renderSkins(false);
         if (!$("panel-market").hidden) renderMarket(false);
         renderGenerators();
-        renderUpgrades(false);
-        renderSeason();
-        renderOrchard();
-        if (!$("panel-rec").hidden) renderRecords();
+        /* 목록 렌더링은 초당 최대 2~3회로 제한해 폰/컴퓨터 부담을 줄여요 */
+        var nowMs = Date.now();
+        if (nowMs - lastListRender >= (settings.lowSpec ? 700 : 400)) {
+          lastListRender = nowMs;
+          renderSkins(false);
+          renderUpgrades(false);
+          renderSeason();
+          renderOrchard();
+          if (!$("panel-rec").hidden) renderRecords();
+        }
       }
 
       /* ================= actions ================= */
@@ -1625,8 +2264,13 @@
         el.style.left = x + "px";
         el.style.top = (y - 18) + "px";
         stage.appendChild(el);
+        /* 플로팅 텍스트 개수 상한 (저사양 모드에서는 더 적게) */
+        var floats = stage.querySelectorAll(".float-num");
+        var floatCap = settings.lowSpec ? 4 : 12;
+        for (var fi = 0; fi < floats.length - floatCap; fi++) floats[fi].remove();
         setTimeout(function () { el.remove(); }, 1050);
         beep(520 + Math.random() * 160, 0.09, "triangle");
+        maybeDropSkin();
         renderAll();
       });
 
@@ -1741,6 +2385,7 @@
         btn.style.left = (16 + Math.random() * Math.max(40, w - 96)) + "px";
         btn.style.top = (52 + Math.random() * Math.max(40, h - 170)) + "px";
         stage.appendChild(btn);
+        if (document.hidden) notify("황금귤이 나타났어요!", "12초 안에 눌러 보너스를 받아 가세요.");
         var gone = false;
         var expire = setTimeout(function () {
           if (gone) return;
@@ -1936,7 +2581,7 @@
         } catch (e) { /* 깨진 저장은 무시하고 새로 시작 */ }
       }
       autoLoad();
-      setInterval(autoSave, 5000);
+      setInterval(function () { if (!document.hidden) autoSave(); }, 5000);
       window.addEventListener("pagehide", autoSave);
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden") autoSave();
@@ -1989,16 +2634,22 @@
           "6. 진행 상황은 자동 저장되고, 비운 동안의 수확(최대 8시간치)도 돌아왔을 때 받아요.<br>" +
           "7. 오늘의 귤은 매일 한 번 받을 수 있고, 연속으로 오면 보상이 조금씩 늘어요.<br>" +
           "8. 스킨 탭에서 귤로 사거나 조건을 채워 스킨을 모으고 장착할 수 있어요. 새 시즌에도 스킨은 남아요.<br>" +
-          "9. 거래소 탭에서는 다른 유저와 게임 속 귤로 스킨을 사고팔 수 있어요. 게임 귤을 거래 지갑에 입금한 뒤 구매하고, 팔 때는 수수료 5%가 빠져요.",
+          "9. 거래소 탭에서는 다른 유저와 게임 속 귤로 스킨을 사고팔 수 있어요. 게임 귤을 거래 지갑에 입금한 뒤 구매하고, 팔 때는 수수료 5%가 빠져요.<br>" +
+          "10. 큰 귤을 클릭할 때마다 약 1% 확률로 스킨이 떨어져요. 스킨은 모두 115종이에요.<br>" +
+          "11. 거래소 탭에서 회원가입하면 다른 기기에서도 지갑과 스킨을 이어 쓸 수 있어요. 앱 설치와 알림, 저사양 모드는 위쪽 버튼에서 켤 수 있어요.",
           "알겠어요", null);
       });
 
-      /* ================= main loop ================= */
+      /* ================= main loop =================
+         숫자 갱신은 250ms(저사양 500ms) 주기로 제한하고, 탭이 숨겨지면
+         렌더링을 멈춰요. 숨은 동안의 생산은 돌아왔을 때 최대 8시간치까지 한 번에 받아요. */
       var lastTick = Date.now();
       var achTimer = 0;
-      setInterval(function () {
+      var notifyTimer = 0;
+      function mainTick() {
+        if (document.hidden) return; // lastTick을 갱신하지 않아 복귀 시 경과분이 반영돼요
         var now = Date.now();
-        var dt = Math.min((now - lastTick) / 1000, 8 * 3600); // 탭을 오래 비워도 최대 8시간치
+        var dt = Math.min((now - lastTick) / 1000, 8 * 3600);
         lastTick = now;
         if (dt > 0) {
           var gained = currentRate() * dt;
@@ -2007,9 +2658,17 @@
         }
         achTimer += dt;
         if (achTimer >= 1) { achTimer = 0; checkAchievements(); checkSkinUnlocks(); }
+        notifyTimer += dt;
+        if (notifyTimer >= 60) { notifyTimer = 0; maybeNotifyDaily(); }
         renderAll();
-      }, 120);
+      }
+      setInterval(mainTick, 250);
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") mainTick();
+      });
 
+      initSettingsButtons();
+      renderAccount();
       buildGenList();
       renderUpgrades(true);
       renderSkins(true);
@@ -2018,6 +2677,7 @@
       scheduleGolden(true);
       setTimeout(function () {
         if (state.clicks === 0 && state.total === 0) toast("큰 귤을 눌러 첫 수확을 해 보세요.");
+        maybeNotifyDaily();
       }, 1200);
     </script>
   </body>

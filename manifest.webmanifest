@@ -1,0 +1,32 @@
+{
+  "name": "귤귤 농장 — 방치형 미니게임",
+  "short_name": "귤귤 농장",
+  "description": "귤을 눌러 수확하고 시설을 사면 가만히 있어도 귤이 쌓이는 무료 방치형 미니게임. 스킨 115종 수집과 유저 거래소까지.",
+  "lang": "ko",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#dff3e4",
+  "theme_color": "#f5820b",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
