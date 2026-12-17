@@ -462,6 +462,7 @@
           <button type="button" class="chip-btn" id="soundBtn" aria-pressed="false">소리 켜기</button>
           <button type="button" class="chip-btn" id="installBtn" hidden>앱 설치</button>
           <button type="button" class="chip-btn" id="notifyBtn" aria-pressed="false">알림 켜기</button>
+          <button type="button" class="chip-btn" id="loginTopBtn" aria-label="로그인">로그인</button>
           <button type="button" class="chip-btn" id="lowSpecBtn" aria-pressed="false">저사양 모드</button>
           <button type="button" class="chip-btn" id="howBtn">노는 법</button>
         </div>
@@ -1766,6 +1767,20 @@
         var status = $("accountStatus");
         if (!status) return;
         var loggedIn = !!sbUser && !isAnonUser(sbUser);
+        /* 상단 로그인 버튼: 로그인 상태면 닉네임(없으면 '내 계정')으로 표시 */
+        var topBtn = $("loginTopBtn");
+        if (topBtn) {
+          if (loggedIn) {
+            var nick = sbProfile && sbProfile.nickname ? String(sbProfile.nickname).trim() : "";
+            topBtn.textContent = nick || "내 계정";
+            topBtn.title = (sbUser.email || "회원") + " 계정";
+            topBtn.setAttribute("aria-label", (nick || "내 계정") + " 계정 영역 열기");
+          } else {
+            topBtn.textContent = "로그인";
+            topBtn.removeAttribute("title");
+            topBtn.setAttribute("aria-label", "로그인");
+          }
+        }
         $("signOutBtn").hidden = !sbUser;
         $("authForm").hidden = loggedIn;
         $("signUpBtn").hidden = loggedIn;
@@ -1893,6 +1908,41 @@
         } finally { sbBusy = false; }
       }
 
+      /* 상단 로그인 버튼 표시용: 기존 세션만 조회해요.
+         세션이 없으면 익명 계정을 만들지 않고 '로그인' 표시를 유지해요. */
+      var passiveSessionTries = 0;
+      async function checkExistingSession() {
+        if (!ensureSbClient()) {
+          /* supabase-js CDN(defer)이 아직 안 실렸으면 잠시 뒤 재시도 */
+          if (passiveSessionTries++ < 20) setTimeout(checkExistingSession, 500);
+          return;
+        }
+        try {
+          var sess = await sb.auth.getSession();
+          var user = sess.data.session ? sess.data.session.user : null;
+          if (!user) return; /* 세션 없음: 익명 계정을 만들지 않아요 */
+          sbUser = user;
+          if (!isAnonUser(user) && !sbProfile) {
+            /* 닉네임만 읽기 조회 (프로필 생성 같은 쓰기는 하지 않아요) */
+            var prof = await sb.from("profiles").select("nickname").eq("id", user.id).maybeSingle();
+            if (!prof.error && prof.data) sbProfile = { nickname: prof.data.nickname };
+          }
+          renderAccount();
+        } catch (e) { /* 표시용 조회 실패는 무시해요 */ }
+      }
+      $("loginTopBtn").addEventListener("click", function () {
+        $("tab-market").click(); /* 기존 탭 전환 + 거래소 열기 로직 재사용 */
+        setTimeout(function () {
+          var box = $("accountBox");
+          if (box) box.scrollIntoView({ behavior: "smooth", block: "center" });
+          var loggedIn = !!sbUser && !isAnonUser(sbUser);
+          if (!loggedIn) {
+            var email = $("authEmail");
+            if (email) { try { email.focus({ preventScroll: true }); } catch (e) { email.focus(); } }
+          }
+        }, 60);
+      });
+
       function openMarket() {
         renderMarket();
         if (!sbReady) { initMarket(); return; }
@@ -1959,7 +2009,7 @@
             sbClaimsOk = true;
             (results[4].data || []).forEach(function (r) { sbData.claims[r.skin_id] = true; });
           }
-          if (results[5].data) sbProfile = results[5].data;
+          if (results[5].data) { sbProfile = results[5].data; renderAccount(); }
           sbData.trades = (results[6] && !results[6].error && results[6].data) || [];
           /* 판매자 닉네임 (v2의 public_profiles 뷰, 없으면 기본 이름) */
           sbData.nicknames = {};
@@ -2354,6 +2404,7 @@
           var r = await sb.rpc("set_nickname", { p_nickname: name });
           if (r.error) throw r.error;
           sbProfile = r.data;
+          renderAccount(); /* 상단 버튼 닉네임도 갱신 */
           toast("닉네임을 '" + name + "'(으)로 바꿨어요.");
         });
       });
@@ -2888,6 +2939,7 @@
 
       initSettingsButtons();
       renderAccount();
+      checkExistingSession(); /* 기존 로그인 세션이 있으면 상단 버튼을 닉네임으로 */
       buildGenList();
       renderUpgrades(true);
       renderSkins(true);
