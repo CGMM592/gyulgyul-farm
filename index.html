@@ -119,6 +119,10 @@
       .bank .amount small { font-size: .45em; margin-left: 4px; }
       .bank .rates { margin-top: 6px; color: var(--ink-soft); font-size: .95rem; font-weight: 600; }
       .bank .rates b { color: var(--leaf-deep); font-variant-numeric: tabular-nums; }
+      .currency-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 10px 16px 0; }
+      .currency-bar .cur { border: 1.5px solid var(--line); background: var(--panel-2); border-radius: 999px;
+        padding: 5px 12px; font-size: .86rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .currency-bar .cur small { color: var(--ink-soft); font-weight: 700; margin-left: 3px; }
       .frenzy-banner {
         display: none; margin: 10px 20px 0; padding: 8px 12px; border-radius: 12px;
         background: var(--orange-soft); color: var(--orange-deep); font-weight: 800; text-align: center;
@@ -470,6 +474,11 @@
             <div class="amount"><span id="bankAmount">0</span><small>귤</small></div>
             <div class="rates">초당 <b id="rateAmount">0</b>귤 · 클릭당 <b id="clickAmount">1</b>귤</div>
           </div>
+          <div class="currency-bar" aria-label="화폐 잔액">
+            <span class="cur">✨ 황금 조각 <b id="curGold">0</b></span>
+            <span class="cur">🌱 씨앗 <b id="curSeed">0</b><small id="curSeedBonus"></small></span>
+            <span class="cur">⭐ 별조각 <b id="curStar">0</b></span>
+          </div>
           <div class="frenzy-banner" id="frenzyBanner" role="status"></div>
           <button type="button" class="daily-btn" id="dailyBtn">
             <span><span class="daily-main" id="dailyTitle">오늘의 귤 받기</span><span class="daily-sub" id="dailySub">매일 한 번, 연속으로 올수록 더 받아요</span></span>
@@ -516,7 +525,7 @@
               <h2>새 시즌 (환생)</h2>
               <span class="seed-count" id="seedCount">씨앗 0개 · 생산 +0%</span>
             </div>
-            <p>이번 시즌에 모은 귤이 많을수록 씨앗을 많이 받아요. 씨앗 1개마다 모든 생산이 영구히 10% 늘지만, 귤과 시설은 처음부터 다시 시작해요.</p>
+            <p>이번 시즌에 모은 귤이 많을수록 씨앗을 많이 받아요. 누적 씨앗 1개마다 모든 생산이 영구히 10% 늘어요. 씨앗은 화폐로도 쓸 수 있고, 써도 생산 보너스는 줄지 않아요. 귤과 시설은 처음부터 다시 시작해요.</p>
             <div class="progress" aria-hidden="true"><div id="seasonBar"></div></div>
             <div class="progress-label" id="seasonLabel"></div>
             <button type="button" class="prestige-btn" id="prestigeBtn" disabled>새 시즌 시작하기</button>
@@ -549,7 +558,7 @@
 
           <div id="panel-skin" hidden>
             <div class="skin-head">스킨 수집 <span id="skinCount"></span></div>
-            <p class="skin-sub">스킨 115종! 귤로 사거나 조건을 채워 모으고, 큰 귤을 클릭할 때마다 약 1% 확률로 스킨이 떨어져요(전설은 아주 희귀해요). 장착하면 큰 귤의 모습이 바뀌어요. 거래소 탭에서 로컬 스킨을 등록하면 다른 유저에게 팔 수 있어요. 실제 돈으로는 거래할 수 없어요.</p>
+            <p class="skin-sub">스킨 115종! 귤·황금 조각·씨앗·별조각으로 사거나 조건을 채워 모으고, 큰 귤을 클릭할 때마다 약 1% 확률로 스킨이 떨어져요(전설은 아주 희귀해요). 장착하면 큰 귤의 모습이 바뀌어요. 거래소 탭에서 로컬 스킨을 등록하면 다른 유저에게 팔 수 있어요. 실제 돈으로는 거래할 수 없어요.</p>
             <div class="skin-controls">
               <input class="mkt-input" id="skinSearch" type="search" placeholder="스킨 이름 검색" aria-label="스킨 이름 검색" autocomplete="off">
               <select class="mkt-input" id="skinGrade" aria-label="등급 필터">
@@ -567,7 +576,7 @@
 
           <div id="panel-market" hidden>
             <div class="skin-head">스킨 거래소</div>
-            <p class="skin-sub">다른 유저와 게임 속 귤로만 스킨을 사고파는 실제 거래소예요. 팔 때는 수수료 5%가 빠져요. 실제 돈으로는 거래할 수 없고, 귤을 현금으로 바꿀 수도 없어요.</p>
+            <p class="skin-sub">다른 유저와 게임 속 화폐(귤·황금 조각·씨앗·별조각)로만 스킨을 사고파는 실제 거래소예요. 시세는 주식처럼 체결될 때마다, 또 거래가 없어도 주기적으로 움직여요. 팔 때는 수수료 5%가 빠져요. 시세와 화폐는 실제 돈 가치가 없고, 현금으로 바꿀 수도 없어요.</p>
             <p class="mkt-status" id="mktStatus">거래소를 열면 자동으로 익명 계정이 만들어져요.</p>
             <div class="mkt-error" id="mktError" hidden></div>
             <div class="account-box" id="accountBox">
@@ -594,13 +603,34 @@
 
               <div class="mkt-head">내 거래 지갑</div>
               <div class="market-total">지갑 잔액 <span class="v" id="walletBank">0귤</span><br>
-                <small style="color:var(--ink-soft);font-weight:700">게임 보유 귤 <span id="walletLocal">0귤</span> · 스킨 구매는 지갑 잔액으로 해요</small></div>
+                <span id="walletCurrencies" style="font-weight:800">✨ 황금 조각 0 · 🌱 씨앗 0 · ⭐ 별조각 0</span><br>
+                <small style="color:var(--ink-soft);font-weight:700">게임 보유 <span id="walletLocal">0귤</span> · 스킨 구매는 지갑 잔액으로 해요</small></div>
               <div class="mkt-row">
                 <label for="depositInput">입금</label>
-                <input class="mkt-input grow" id="depositInput" type="number" min="1" inputmode="numeric" placeholder="입금할 귤 수">
+                <select class="mkt-input" id="depositCurrency" aria-label="입금 화폐" style="flex:none">
+                  <option value="gyul">귤</option><option value="gold">황금 조각</option>
+                  <option value="seed">씨앗</option><option value="star">별조각</option>
+                </select>
+                <input class="mkt-input grow" id="depositInput" type="number" min="1" inputmode="numeric" placeholder="입금할 수량">
                 <button type="button" class="mkt-btn" id="depositBtn">지갑에 입금</button>
               </div>
-              <p class="mkt-note">입금한 귤은 게임으로 되돌릴 수 없어요. 입금 가능량은 처음 20만 귤, 이후 초당 250귤씩 차올라 최대 300만 귤까지 쌓여요.</p>
+              <p class="mkt-note">입금한 화폐는 게임으로 되돌릴 수 없어요. 귤 입금 가능량은 처음 20만 귤, 이후 초당 250귤씩 차올라 최대 300만 귤까지 쌓이고, 다른 화폐도 종류별로 입금 제한이 있어요.</p>
+
+              <div class="mkt-head">화폐 환전소 (지갑)</div>
+              <div class="mkt-row">
+                <select class="mkt-input" id="fxFrom" aria-label="바꿀 화폐">
+                  <option value="gyul">귤</option><option value="gold">황금 조각</option>
+                  <option value="seed">씨앗</option><option value="star">별조각</option>
+                </select>
+                <span aria-hidden="true">→</span>
+                <select class="mkt-input" id="fxTo" aria-label="받을 화폐">
+                  <option value="gold">황금 조각</option><option value="gyul">귤</option>
+                  <option value="seed">씨앗</option><option value="star">별조각</option>
+                </select>
+                <input class="mkt-input" id="fxAmount" type="number" min="1" inputmode="numeric" placeholder="수량" style="width:110px" aria-label="환전 수량">
+                <button type="button" class="mkt-btn" id="fxBtn">환전</button>
+              </div>
+              <p class="mkt-note" id="fxQuote">기준 환율: 황금 조각 1 = 10만 귤 · 씨앗 1 = 50만 귤 · 별조각 1 = 100만 귤. 환전할 때 수수료 10%가 빠져서 되돌리면 손해예요.</p>
 
               <div class="mkt-head">로컬 스킨 등록</div>
               <p class="mkt-note">스킨 탭에서 모은 스킨을 거래소 인벤토리로 옮기면 팔 수 있어요. 스킨마다 한 번만 등록할 수 있고, 로컬 스킨은 그대로 남아요.</p>
@@ -611,7 +641,11 @@
               <div class="mkt-row">
                 <label for="sellSelect">판매 등록</label>
                 <select class="mkt-input" id="sellSelect" aria-label="판매할 스킨"></select>
-                <input class="mkt-input" id="sellPrice" type="number" min="1" inputmode="numeric" placeholder="가격(귤)" style="width:130px" aria-label="판매 가격">
+                <select class="mkt-input" id="sellCurrency" aria-label="판매 화폐" style="flex:none">
+                  <option value="gyul">귤</option><option value="gold">황금 조각</option>
+                  <option value="seed">씨앗</option><option value="star">별조각</option>
+                </select>
+                <input class="mkt-input" id="sellPrice" type="number" min="1" inputmode="numeric" placeholder="가격" style="width:110px" aria-label="판매 가격">
                 <button type="button" class="mkt-btn sell" id="sellBtn">등록</button>
               </div>
               <p class="mkt-note">등록하면 스킨 1개가 거래소에 맡겨지고, 팔리면 수수료 5%를 뺀 금액이 지갑에 들어와요. 내 목록은 아래에서 취소할 수 있어요.</p>
@@ -619,7 +653,11 @@
               <div class="mkt-head">판매 목록</div>
               <div class="list" id="listingList"></div>
 
-              <div class="mkt-head">시세 (최근 체결가)</div>
+              <div class="mkt-head">최근 체결 내역</div>
+              <div class="list" id="tradeList"></div>
+
+              <div class="mkt-head">시세 (주식처럼 계속 변동 · 귤 기준)</div>
+              <p class="mkt-note">시세는 체결될 때마다 체결가로 바뀌고 거래량이 많으면 그 방향으로 더 움직여요. 거래가 없어도 서버가 5분마다 시세를 조금씩 움직여요(기준 가치의 0.2~5배 범위). 실제 돈 가치는 없는 게임 속 시세예요.</p>
               <div class="mkt-row"><input class="mkt-input grow" id="priceSearch" type="search" placeholder="스킨 이름으로 시세 검색" aria-label="시세 검색" autocomplete="off"></div>
               <div class="list" id="priceList"></div>
             </div>
@@ -963,6 +1001,65 @@
           desc: "수확의 전설로만 전해지는 귤.", obtain: { type: "drop", text: "클릭 드롭으로 획득" } }
       ];
 
+      /* ================= 화폐 4종 =================
+         귤(기본) · 황금 조각 · 씨앗 · 별조각. 전부 게임 속 화폐이며 실제 돈 가치는 없어요.
+         기준 환율(귤 환산): 황금 조각 1=10만 귤, 씨앗 1=50만 귤, 별조각 1=100만 귤.
+         환전 수수료(스프레드) 10%: 바꿀 때 10%가 빠져 되돌리면 손해라 무한 차익이 안 돼요. */
+      var CURRENCIES = {
+        gyul: { name: "귤", icon: "🍊", rate: 1 },
+        gold: { name: "황금 조각", icon: "✨", rate: 100000 },
+        seed: { name: "씨앗", icon: "🌱", rate: 500000 },
+        star: { name: "별조각", icon: "⭐", rate: 1000000 }
+      };
+      var FX_SPREAD = 0.10;
+      function currName(c) { return (CURRENCIES[c] || CURRENCIES.gyul).name; }
+      function currIcon(c) { return (CURRENCIES[c] || CURRENCIES.gyul).icon; }
+      function fmtCurr(amount, c) { return fmt(amount) + currName(c); }
+      /* 환전 견적: from 수량을 to로 바꾸면 받는 수량 (수수료 10% 차감, 내림) */
+      function exchangeQuote(from, to, amount) {
+        if (!CURRENCIES[from] || !CURRENCIES[to] || from === to) return 0;
+        if (!isFinite(amount) || amount <= 0) return 0;
+        var gyulValue = amount * CURRENCIES[from].rate;
+        return Math.floor(gyulValue / CURRENCIES[to].rate * (1 - FX_SPREAD));
+      }
+      /* 일부 구매 스킨은 신규 화폐로 사요. 가격은 기준 가치(귤)를 환율로 나눈 값. */
+      var SKIN_BUY_CURRENCY = {
+        "honey": "gold", "pirate": "gold", "crystal": "seed", "dragon": "star",
+        "v2-tiger": "gold", "v2-robot": "seed", "v2-hero": "star", "v2-planet": "star",
+        "v2-lightning": "gold", "v2-castle": "seed", "v2-detective": "gold", "v2-carousel": "seed"
+      };
+      SKINS.forEach(function (k) {
+        if (k.obtain.type !== "buy") return;
+        var c = SKIN_BUY_CURRENCY[k.id] || "gyul";
+        k.obtain.currency = c;
+        if (c !== "gyul") k.obtain.price = Math.max(1, Math.ceil(k.value / CURRENCIES[c].rate));
+      });
+      function skinBuyCurrency(k) { return (k.obtain && k.obtain.currency) || "gyul"; }
+      /* 로컬 화폐 잔액 (귤은 state.bank, 씨앗은 쓸 수 있는 잔액 state.seeds) */
+      function currBalance(c) {
+        if (c === "gyul") return state.bank;
+        if (c === "gold") return state.goldShards || 0;
+        if (c === "seed") return state.seeds || 0;
+        if (c === "star") return state.starShards || 0;
+        return 0;
+      }
+      function addCurrency(c, n, silent) {
+        if (!n) return;
+        if (c === "gyul") { earn(n); }
+        else if (c === "gold") state.goldShards = (state.goldShards || 0) + n;
+        else if (c === "seed") state.seeds = (state.seeds || 0) + n;
+        else if (c === "star") state.starShards = (state.starShards || 0) + n;
+        if (!silent && c !== "gyul") toast(currIcon(c) + " " + currName(c) + " +" + fmt(n) + "개");
+      }
+      function spendCurrency(c, n) {
+        if (currBalance(c) < n) return false;
+        if (c === "gyul") state.bank -= n;
+        else if (c === "gold") state.goldShards -= n;
+        else if (c === "seed") state.seeds -= n; // 생산 보너스(seedsTotal)는 줄지 않아요
+        else if (c === "star") state.starShards -= n;
+        return true;
+      }
+
       var SEED_BASE = 50000; // 이번 시즌 수확량 기준 씨앗 계산
 
       /* 구버전 체험판 시세 데이터: 저장 코드 호환용으로만 유지 */
@@ -980,7 +1077,7 @@
         return {
           bank: 0, total: 0, totalRun: 0, clicks: 0, goldenClicks: 0,
           owned: {}, upgrades: [], achievements: [],
-          seeds: 0, prestiges: 0, playSeconds: 0,
+          seeds: 0, seedsTotal: 0, goldShards: 0, starShards: 0, prestiges: 0, playSeconds: 0,
           lastDaily: "", dailyStreak: 0,
           skins: { classic: 1 }, equippedSkin: "classic",
           market: freshMarket()
@@ -1130,7 +1227,7 @@
         });
         return m;
       }
-      function seedMult() { return 1 + state.seeds * 0.1; }
+      function seedMult() { return 1 + (state.seedsTotal != null ? state.seedsTotal : state.seeds) * 0.1; }
       function frenzyMult() { return Date.now() < frenzyUntil ? 3 : 1; }
       function baseRate() {
         var r = 0;
@@ -1357,7 +1454,7 @@
 
       function renderSeason() {
         var gain = seedsForRun(state.totalRun);
-        $("seedCount").textContent = "씨앗 " + state.seeds + "개 · 생산 +" + state.seeds * 10 + "%";
+        $("seedCount").textContent = "씨앗 " + state.seeds + "개 · 누적 " + (state.seedsTotal || 0) + "개 · 생산 +" + (state.seedsTotal || 0) * 10 + "%";
         var nextAt = nextSeedAt(gain);
         var prevAt = SEED_BASE * gain * gain;
         var pct = Math.min(100, Math.max(0, (state.totalRun - prevAt) / (nextAt - prevAt) * 100));
@@ -1435,6 +1532,8 @@
         fruit.classList.remove("drop-flash");
         void fruit.offsetWidth;
         fruit.classList.add("drop-flash");
+        if (k.grade === "전설") addCurrency("gold", 5);
+        else if (k.grade === "영웅") addCurrency("gold", 1);
         toast("스킨 드롭! " + (k.emoji ? k.emoji + " " : "") + k.name + " (" + k.grade + ")" +
           (first ? " — 스킨 탭에서 장착하세요." : " — 보유 " + skinQty(k.id) + "개가 됐어요."));
         beep(k.grade === "전설" ? 1568 : 1318, 0.22, "triangle");
@@ -1461,15 +1560,17 @@
         SKINS.forEach(function (k) {
           if (k.obtain.type === "cond" && !ownsSkin(k.id) && k.obtain.req(state)) {
             addSkin(k.id);
-            toast("스킨 획득: " + k.name + " (" + k.grade + ") — 스킨 탭에서 장착하세요.");
+            addCurrency("star", 1, true);
+            toast("스킨 획득: " + k.name + " (" + k.grade + ") — 스킨 탭에서 장착하세요. ⭐ 별조각 +1");
             beep(1174, 0.2, "triangle");
             renderSkins(true);
           }
         });
       }
       function buySkin(k) {
-        if (ownsSkin(k.id) || k.obtain.type !== "buy" || state.bank < k.obtain.price) return;
-        state.bank -= k.obtain.price;
+        var cur = skinBuyCurrency(k);
+        if (ownsSkin(k.id) || k.obtain.type !== "buy" || currBalance(cur) < k.obtain.price) return;
+        if (!spendCurrency(cur, k.obtain.price)) return;
         addSkin(k.id);
         state.equippedSkin = k.id;
         toast(k.name + " 스킨을 샀어요. 바로 장착했어요.");
@@ -1507,7 +1608,7 @@
       function renderSkins(force) {
         var affordable = 0;
         SKINS.forEach(function (k) {
-          if (k.obtain.type === "buy" && !ownsSkin(k.id) && state.bank >= k.obtain.price) affordable++;
+          if (k.obtain.type === "buy" && !ownsSkin(k.id) && currBalance(skinBuyCurrency(k)) >= k.obtain.price) affordable++;
         });
         var badge = $("skinBadge");
         badge.hidden = affordable === 0;
@@ -1529,7 +1630,7 @@
           var owned = ownsSkin(k.id);
           var equipped = state.equippedSkin === k.id;
           var obtainText = k.obtain.type === "buy"
-            ? "귤 " + fmt(k.obtain.price) + "개로 구매"
+            ? currIcon(skinBuyCurrency(k)) + " " + fmtCurr(k.obtain.price, skinBuyCurrency(k)) + "로 구매"
             : k.obtain.type === "drop" ? "클릭 드롭으로 획득 (약 1% 확률)"
             : k.obtain.type === "cond" ? "조건: " + k.obtain.text : k.obtain.text;
           var div = document.createElement("div");
@@ -1554,9 +1655,9 @@
             btn.textContent = "장착";
             btn.addEventListener("click", function () { equipSkin(k); });
           } else if (k.obtain.type === "buy") {
-            btn.textContent = fmt(k.obtain.price) + "귤";
-            btn.disabled = state.bank < k.obtain.price;
-            btn.setAttribute("aria-label", k.name + " 스킨 " + fmt(k.obtain.price) + "귤에 구매");
+            btn.textContent = fmtCurr(k.obtain.price, skinBuyCurrency(k));
+            btn.disabled = currBalance(skinBuyCurrency(k)) < k.obtain.price;
+            btn.setAttribute("aria-label", k.name + " 스킨 " + fmtCurr(k.obtain.price, skinBuyCurrency(k)) + "에 구매");
             btn.addEventListener("click", function () { buySkin(k); });
           } else {
             btn.textContent = k.obtain.type === "drop" ? "드롭 대기" : "잠김";
@@ -1590,7 +1691,7 @@
       var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpubXVqa2V5emRoa3Z1ZmRpa2d0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0ODA2ODYsImV4cCI6MjExMzA1NjY4Nn0.1wZOZOPz_eEfxul5ss-VumnFkleJawE3SyUa8fG6XKg";
       var sb = null, sbUser = null, sbProfile = null;
       var sbReady = false, sbBusy = false, sbLastFetch = 0, sbClaimsOk = true;
-      var sbData = { prices: {}, history: {}, listings: [], inventory: {}, claims: {}, nicknames: {} };
+      var sbData = { prices: {}, history: {}, listings: [], trades: [], inventory: {}, claims: {}, nicknames: {} };
 
       function escapeHtml(s) {
         return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -1614,7 +1715,7 @@
       function sbErrText(e) {
         var msg = (e && e.message) || String(e || "알 수 없는 오류");
         if ((e && e.code === "PGRST202") || msg.indexOf("Could not find the function") >= 0) {
-          return "서버 업데이트(v2 SQL)가 아직 실행되지 않았어요. 운영자가 supabase-schema-v2.sql을 실행하면 이 기능을 쓸 수 있어요.";
+          return "서버 업데이트(SQL)가 아직 실행되지 않았어요. 운영자가 최신 supabase-schema-v4.sql까지 실행하면 이 기능을 쓸 수 있어요.";
         }
         return msg;
       }
@@ -1630,8 +1731,16 @@
       function renderMarket() {
         var el = $("walletLocal");
         if (!el) return;
-        var t = fmt(state.bank) + "귤";
+        var t = fmt(state.bank) + "귤 · ✨ " + fmt(state.goldShards || 0) +
+          " · 🌱 " + fmt(state.seeds || 0) + " · ⭐ " + fmt(state.starShards || 0);
         if (t !== lastWalletLocal) { lastWalletLocal = t; el.textContent = t; }
+      }
+      function walletBalance(c) {
+        if (!sbProfile) return 0;
+        if (c === "gold") return Number(sbProfile.gold_shards || 0);
+        if (c === "seed") return Number(sbProfile.seeds || 0);
+        if (c === "star") return Number(sbProfile.star_shards || 0);
+        return Number(sbProfile.bank || 0);
       }
 
 
@@ -1774,7 +1883,7 @@
         try {
           await sb.auth.signOut();
           sbUser = null; sbProfile = null; sbReady = false;
-          sbData = { prices: {}, history: {}, listings: [], inventory: {}, claims: {}, nicknames: {} };
+          sbData = { prices: {}, history: {}, listings: [], trades: [], inventory: {}, claims: {}, nicknames: {} };
           $("mktBody").hidden = true;
           setMarketStatus("로그아웃했어요. 거래소를 다시 열면 익명 계정으로 연결돼요.");
           renderAccount();
@@ -1825,15 +1934,17 @@
           var results = await Promise.all([
             sb.from("market_prices").select("*"),
             sb.from("listings").select("*").eq("status", "active").order("price", { ascending: true }).limit(200),
-            sb.from("price_history").select("skin_id,price,created_at").order("created_at", { ascending: false }).limit(700),
+            sb.from("price_history").select("skin_id,price,created_at").order("created_at", { ascending: false }).limit(1500),
             sb.from("inventory").select("*").eq("user_id", sbUser.id),
             sb.from("skin_sync_claims").select("skin_id").eq("user_id", sbUser.id),
-            sb.from("profiles").select("*").eq("id", sbUser.id).single()
+            sb.from("profiles").select("*").eq("id", sbUser.id).single(),
+            sb.from("trades").select("*").order("created_at", { ascending: false }).limit(20)
           ]);
-          var labels = ["시세", "판매 목록", "가격 기록", "내 스킨", "등록 기록", "내 정보"];
+          var labels = ["시세", "판매 목록", "가격 기록", "내 스킨", "등록 기록", "내 정보", "체결 내역"];
           for (var i = 0; i < results.length; i++) {
             if (results[i].error) {
               if (i === 4) { sbClaimsOk = false; continue; } // v2 미실행 시 등록 기록만 없음
+              if (i === 6) { continue; } // 체결 내역은 없어도 거래소는 동작
               throw new Error(labels[i] + " 조회 실패: " + sbErrText(results[i].error));
             }
           }
@@ -1849,11 +1960,16 @@
             (results[4].data || []).forEach(function (r) { sbData.claims[r.skin_id] = true; });
           }
           if (results[5].data) sbProfile = results[5].data;
+          sbData.trades = (results[6] && !results[6].error && results[6].data) || [];
           /* 판매자 닉네임 (v2의 public_profiles 뷰, 없으면 기본 이름) */
           sbData.nicknames = {};
           var sellerIds = [];
           sbData.listings.forEach(function (l) {
             if (sellerIds.indexOf(l.seller_id) < 0) sellerIds.push(l.seller_id);
+          });
+          sbData.trades.forEach(function (t) {
+            if (sellerIds.indexOf(t.seller_id) < 0) sellerIds.push(t.seller_id);
+            if (sellerIds.indexOf(t.buyer_id) < 0) sellerIds.push(t.buyer_id);
           });
           if (sellerIds.length) {
             var nicks = await sb.from("public_profiles").select("id,nickname").in("id", sellerIds);
@@ -1896,7 +2012,10 @@
 
       function renderMarketData() {
         renderMarket();
-        $("walletBank").textContent = fmt(sbProfile ? sbProfile.bank : 0) + "귤";
+        $("walletBank").textContent = fmt(walletBalance("gyul")) + "귤";
+        renderFxQuote();
+        $("walletCurrencies").textContent = "✨ 황금 조각 " + fmt(walletBalance("gold")) +
+          " · 🌱 씨앗 " + fmt(walletBalance("seed")) + " · ⭐ 별조각 " + fmt(walletBalance("star"));
         if (document.activeElement !== $("nickInput")) {
           $("nickInput").value = (sbProfile && sbProfile.nickname) || "";
         }
@@ -1962,8 +2081,7 @@
         if (prevSel && sbData.inventory[prevSel] > 0) sellSelect.value = prevSel;
         $("sellBtn").disabled = !sellSelect.options.length;
         if (sellSelect.value && !$("sellPrice").value) {
-          var cur = sbData.prices[sellSelect.value];
-          $("sellPrice").value = cur ? cur.current_price : skinById(sellSelect.value).value;
+          $("sellPrice").value = suggestedSellPrice(sellSelect.value, $("sellCurrency").value);
         }
 
         /* 판매 목록 */
@@ -1985,7 +2103,7 @@
           div.innerHTML = skinPreviewHtml(k) +
             '<span class="info"><span class="name">' + k.name +
             ' <span class="grade grade-' + k.grade + '">' + k.grade + '</span></span>' +
-            '<span class="desc"><b>' + fmt(l.price) + '귤</b> · 판매자 ' + escapeHtml(seller) + '</span></span>';
+            '<span class="desc"><b>' + currIcon(l.currency || "gyul") + ' ' + fmtCurr(l.price, l.currency || "gyul") + '</b> · 판매자 ' + escapeHtml(seller) + '</span></span>';
           var btn = document.createElement("button");
           btn.type = "button";
           if (mine) {
@@ -1994,13 +2112,35 @@
             btn.addEventListener("click", function () { cancelListing(l); });
           } else {
             btn.className = "mkt-btn";
-            btn.textContent = "사기 " + fmt(l.price) + "귤";
-            btn.disabled = !sbProfile || sbProfile.bank < l.price;
+            btn.textContent = "사기 " + fmtCurr(l.price, l.currency || "gyul");
+            btn.disabled = !sbProfile || walletBalance(l.currency || "gyul") < l.price;
             if (btn.disabled) btn.title = "지갑 잔액이 부족해요. 먼저 입금해 주세요.";
             btn.addEventListener("click", function () { buyListing(l); });
           }
           div.appendChild(btn);
           listingList.appendChild(div);
+        });
+
+        /* 최근 체결 내역 */
+        var tradeList = $("tradeList");
+        tradeList.innerHTML = "";
+        if (!sbData.trades.length) {
+          tradeList.innerHTML = '<p class="mkt-empty">아직 체결된 거래가 없어요. 첫 거래가 시세를 움직여요.</p>';
+        }
+        sbData.trades.slice(0, 10).forEach(function (t) {
+          var k = skinById(t.skin_id);
+          var when = t.created_at ? new Date(t.created_at) : null;
+          var whenText = when ? (when.getMonth() + 1) + "/" + when.getDate() + " " +
+            ("0" + when.getHours()).slice(-2) + ":" + ("0" + when.getMinutes()).slice(-2) : "";
+          var div = document.createElement("div");
+          div.className = "item";
+          div.innerHTML = skinPreviewHtml(k) +
+            '<span class="info"><span class="name">' + k.name +
+            ' <span class="grade grade-' + k.grade + '">' + k.grade + '</span></span>' +
+            '<span class="desc"><b>' + currIcon(t.currency || "gyul") + ' ' + fmtCurr(t.price, t.currency || "gyul") +
+            '</b> 체결 · ' + escapeHtml(sbData.nicknames[t.seller_id] || "귤농부") + ' → ' +
+            escapeHtml(sbData.nicknames[t.buyer_id] || "귤농부") + (whenText ? ' · ' + whenText : '') + '</span></span>';
+          tradeList.appendChild(div);
         });
 
         /* 시세 (검색 + 최대 40개만 렌더링해 가볍게) */
@@ -2016,7 +2156,9 @@
         priceSkins.slice(0, 40).forEach(function (k) {
           var row = sbData.prices[k.id];
           var price = row ? Number(row.current_price) : k.value;
-          var chg = (price / k.value - 1) * 100;
+          var prev = row && row.prev_price ? Number(row.prev_price) : k.value;
+          var chg = prev > 0 ? (price / prev - 1) * 100 : 0;
+          var vol24 = row && row.volume_24h ? Number(row.volume_24h) : 0;
           var chgCls = chg > 0.05 ? "chg-up" : chg < -0.05 ? "chg-down" : "chg-flat";
           var chgText = (chg > 0 ? "▲ +" : chg < 0 ? "▼ " : "") + chg.toFixed(1) + "%";
           var low = lowestListing(k.id);
@@ -2027,7 +2169,7 @@
             ' <span class="grade grade-' + k.grade + '">' + k.grade + '</span>' +
             ((sbData.inventory[k.id] || 0) > 0 ? ' <span class="owned">보유 ' + sbData.inventory[k.id] + '개</span>' : '') +
             '</span><span class="desc">시세 <b>' + fmt(price) + '귤</b> <span class="' + chgCls + '">' + chgText +
-            '</span> · 기준 ' + fmt(k.value) + '귤 · ' +
+            '</span> · 기준 ' + fmt(k.value) + '귤 · 24시간 거래 ' + vol24 + '건 · ' +
             (low === null ? "판매 없음" : "최저 판매가 " + fmt(low) + "귤") + '</span>' +
             sparklineFrom(sbData.history[k.id], k.value) + '</span>';
           priceList.appendChild(div);
@@ -2055,10 +2197,16 @@
         await refreshMarket();
       }
 
+      function suggestedSellPrice(skinId, currency) {
+        var row = sbData.prices[skinId];
+        var gyulPrice = row ? Number(row.current_price) : skinById(skinId).value;
+        var rate = (CURRENCIES[currency] || CURRENCIES.gyul).rate;
+        return Math.max(1, Math.round(gyulPrice / rate));
+      }
       function buyListing(l) {
         var k = skinById(l.skin_id);
         openModal("스킨을 살까요?",
-          k.name + " 1개를 <b>" + fmt(l.price) + "귤</b>에 사요. 지갑 잔액에서 빠져나가고, 스킨은 거래소 인벤토리에 들어와요.",
+          k.name + " 1개를 <b>" + fmtCurr(l.price, l.currency || "gyul") + "</b>에 사요. 지갑 잔액에서 빠져나가고, 스킨은 거래소 인벤토리에 들어와요. 체결가는 시세에 반영돼요.",
           "사기",
           function () {
             sbAction(async function () {
@@ -2105,49 +2253,98 @@
 
       $("depositBtn").addEventListener("click", function () {
         if (!sbReady) { toast("먼저 거래소에 연결해 주세요."); return; }
+        var cur = $("depositCurrency").value;
         var amount = Math.floor(Number($("depositInput").value));
-        var err = depositCheck(amount, state.bank);
-        if (err) { toast(err); return; }
+        if (!isFinite(amount) || amount < 1) { toast("입금할 수량을 입력해 주세요."); return; }
+        if (amount > Math.floor(currBalance(cur))) {
+          toast("게임 보유 " + currName(cur) + "보다 많이 입금할 수 없어요."); return;
+        }
         openModal("지갑에 입금할까요?",
-          "게임 귤 <b>" + fmt(amount) + "개</b>를 거래 지갑으로 옮겨요. 입금한 귤은 게임으로 되돌릴 수 없어요.",
+          currIcon(cur) + " <b>" + fmtCurr(amount, cur) + "</b>를 거래 지갑으로 옮겨요. 입금한 화폐는 게임으로 되돌릴 수 없어요.",
           "입금하기",
           function () {
             sbAction(async function () {
-              var r = await sb.rpc("deposit_wallet", { p_amount: amount });
+              var r = cur === "gyul"
+                ? await sb.rpc("deposit_wallet", { p_amount: amount })
+                : await sb.rpc("deposit_currency", { p_currency: cur, p_amount: amount });
               if (r.error) throw r.error;
-              state.bank = Math.max(0, state.bank - amount);
+              spendCurrency(cur, amount);
               sbProfile = r.data;
               $("depositInput").value = "";
-              toast(fmt(amount) + "귤을 지갑에 입금했어요. 잔액 " + fmt(sbProfile.bank) + "귤");
+              toast(fmtCurr(amount, cur) + "를 지갑에 입금했어요. 지갑 잔액 " + fmtCurr(walletBalance(cur), cur));
               beep(880, 0.14, "sine");
               renderAll();
               autoSave();
             });
           });
       });
+      function renderFxQuote() {
+        var from = $("fxFrom").value, to = $("fxTo").value;
+        var amount = Math.floor(Number($("fxAmount").value));
+        var el = $("fxQuote");
+        if (from === to) { el.textContent = "서로 다른 화폐를 골라 주세요."; return; }
+        if (!isFinite(amount) || amount < 1) {
+          el.textContent = "기준 환율: 황금 조각 1 = 10만 귤 · 씨앗 1 = 50만 귤 · 별조각 1 = 100만 귤. 환전 수수료 10%가 빠져요.";
+          return;
+        }
+        var out = exchangeQuote(from, to, amount);
+        el.textContent = fmtCurr(amount, from) + " → " + fmtCurr(out, to) +
+          " (수수료 10% 차감 · 지갑 잔액 " + fmtCurr(walletBalance(from), from) + ")";
+      }
+      ["fxFrom", "fxTo", "fxAmount"].forEach(function (id) {
+        $(id).addEventListener("input", renderFxQuote);
+        $(id).addEventListener("change", renderFxQuote);
+      });
+      $("fxBtn").addEventListener("click", function () {
+        if (!sbReady) { toast("먼저 거래소에 연결해 주세요."); return; }
+        var from = $("fxFrom").value, to = $("fxTo").value;
+        var amount = Math.floor(Number($("fxAmount").value));
+        if (from === to) { toast("서로 다른 화폐를 골라 주세요."); return; }
+        if (!isFinite(amount) || amount < 1) { toast("환전할 수량을 입력해 주세요."); return; }
+        var out = exchangeQuote(from, to, amount);
+        if (out < 1) { toast("수량이 너무 적어서 받을 화폐가 0개예요. 더 많이 입력해 주세요."); return; }
+        if (walletBalance(from) < amount) { toast("지갑에 " + currName(from) + "가 부족해요."); return; }
+        openModal("환전할까요?",
+          "지갑의 <b>" + fmtCurr(amount, from) + "</b>를 <b>" + fmtCurr(out, to) + "</b>로 바꿔요. 수수료 10%가 이미 빠진 금액이에요.",
+          "환전하기",
+          function () {
+            sbAction(async function () {
+              var r = await sb.rpc("exchange_wallet", { p_from: from, p_to: to, p_amount: amount });
+              if (r.error) throw r.error;
+              sbProfile = r.data;
+              $("fxAmount").value = "";
+              toast(fmtCurr(amount, from) + "를 " + fmtCurr(out, to) + "로 바꿨어요.");
+              beep(880, 0.14, "sine");
+              renderFxQuote();
+            });
+          });
+      });
       $("sellBtn").addEventListener("click", function () {
         if (!sbReady) { toast("먼저 거래소에 연결해 주세요."); return; }
         var skinId = $("sellSelect").value;
+        var cur = $("sellCurrency").value;
         var price = Math.floor(Number($("sellPrice").value));
         if (!skinId) { toast("판매할 스킨이 없어요."); return; }
-        if (!isFinite(price) || price < 1) { toast("가격은 1귤 이상으로 입력해 주세요."); return; }
+        if (!isFinite(price) || price < 1) { toast("가격은 1 이상으로 입력해 주세요."); return; }
         var k = skinById(skinId);
         openModal("판매 등록할까요?",
-          k.name + " 1개를 <b>" + fmt(price) + "귤</b>에 올려요. 팔리면 수수료 5%를 뺀 " +
-          fmt(Math.floor(price * 0.95)) + "귤이 지갑에 들어와요.",
+          k.name + " 1개를 <b>" + fmtCurr(price, cur) + "</b>에 올려요. 팔리면 수수료 5%를 뺀 " +
+          fmtCurr(Math.floor(price * 0.95), cur) + "가 지갑에 들어와요.",
           "등록하기",
           function () {
             sbAction(async function () {
-              var r = await sb.rpc("create_listing", { p_skin_id: skinId, p_price: price });
+              var r = await sb.rpc("create_listing", { p_skin_id: skinId, p_price: price, p_currency: cur });
               if (r.error) throw r.error;
-              toast(k.name + "을(를) " + fmt(price) + "귤에 올렸어요.");
+              toast(k.name + "을(를) " + fmtCurr(price, cur) + "에 올렸어요.");
               beep(740, 0.12, "sine");
             });
           });
       });
       $("sellSelect").addEventListener("change", function () {
-        var cur = sbData.prices[this.value];
-        $("sellPrice").value = cur ? cur.current_price : skinById(this.value).value;
+        $("sellPrice").value = suggestedSellPrice(this.value, $("sellCurrency").value);
+      });
+      $("sellCurrency").addEventListener("change", function () {
+        if ($("sellSelect").value) $("sellPrice").value = suggestedSellPrice($("sellSelect").value, this.value);
       });
       $("nickBtn").addEventListener("click", function () {
         if (!sbReady) { toast("먼저 거래소에 연결해 주세요."); return; }
@@ -2177,8 +2374,8 @@
         if (sbReady) refreshMarket(); else initMarket();
       });
       setInterval(function () {
-        if (sbReady && !document.hidden && !$("panel-market").hidden && Date.now() - sbLastFetch > 25000) refreshMarket();
-      }, 30000);
+        if (sbReady && !document.hidden && !$("panel-market").hidden && Date.now() - sbLastFetch > 14000) refreshMarket();
+      }, 15000);
 
       function renderRecords() {
         var mins = Math.floor(state.playSeconds / 60);
@@ -2190,7 +2387,9 @@
           ["클릭 수", state.clicks.toLocaleString("ko-KR") + "번"],
           ["시설 합계", totalOwned(state) + "개"],
           ["황금귤", state.goldenClicks + "번"],
-          ["씨앗", state.seeds + "개"],
+          ["씨앗", state.seeds + "개 (누적 " + (state.seedsTotal || 0) + ")"],
+          ["황금 조각", fmt(state.goldShards || 0) + "개"],
+          ["별조각", fmt(state.starShards || 0) + "개"],
           ["플레이 시간", mins + "분 " + secs + "초"],
           ["연속 출석", (state.dailyStreak || 0) + "일"],
           ["스킨 수집", ownedSkinKinds() + "/" + SKINS.length]
@@ -2211,6 +2410,10 @@
       var lastListRender = 0;
       function renderAll() {
         $("bankAmount").textContent = fmt(state.bank);
+        $("curGold").textContent = fmt(state.goldShards || 0);
+        $("curSeed").textContent = fmt(state.seeds || 0);
+        $("curSeedBonus").textContent = "생산 +" + (state.seedsTotal || 0) * 10 + "%";
+        $("curStar").textContent = fmt(state.starShards || 0);
         $("rateAmount").textContent = fmtRate(currentRate());
         $("clickAmount").textContent = fmtRate(clickValue());
         var banner = $("frenzyBanner");
@@ -2330,11 +2533,14 @@
         if (gain < 1) return;
         openModal("새 시즌을 시작할까요?",
           "씨앗 <b>+" + gain + "개</b>를 받아 모든 생산이 영구히 " +
-          (state.seeds + gain) * 10 + "% 늘어요. 대신 보유 귤, 시설, 업그레이드는 초기화돼요. 업적, 씨앗, 수집한 스킨은 그대로 남아요.",
+          ((state.seedsTotal || 0) + gain) * 10 + "% 늘어요. 대신 보유 귤, 시설, 업그레이드는 초기화돼요. 업적, 화폐(황금 조각·씨앗·별조각), 수집한 스킨은 그대로 남아요.",
           "새 시즌 시작",
           function () {
             var keep = {
               seeds: state.seeds + gain,
+              seedsTotal: (state.seedsTotal || 0) + gain,
+              goldShards: state.goldShards || 0,
+              starShards: state.starShards || 0,
               prestiges: state.prestiges + 1,
               achievements: state.achievements,
               total: state.total,
@@ -2349,6 +2555,9 @@
             };
             state = freshState();
             state.seeds = keep.seeds;
+            state.seedsTotal = keep.seedsTotal;
+            state.goldShards = keep.goldShards;
+            state.starShards = keep.starShards;
             state.prestiges = keep.prestiges;
             state.achievements = keep.achievements;
             state.total = keep.total;
@@ -2364,7 +2573,7 @@
             buildGenList();
             renderUpgrades(true);
             renderAll();
-            toast("새 시즌 시작! 씨앗 " + state.seeds + "개로 생산 +" + state.seeds * 10 + "%");
+            toast("새 시즌 시작! 누적 씨앗 " + state.seedsTotal + "개로 생산 +" + state.seedsTotal * 10 + "%");
             beep(660, 0.2, "sine");
           });
       });
@@ -2400,6 +2609,7 @@
           clearTimeout(expire);
           btn.remove();
           state.goldenClicks++;
+          addCurrency("gold", 1);
           beep(1046, 0.25, "sine");
           if (Math.random() < 0.5 || baseRate() < 1) {
             var bonus = Math.max(150, baseRate() * 90, state.bank * 0.15);
@@ -2419,7 +2629,8 @@
         ACHIEVEMENTS.forEach(function (a) {
           if (state.achievements.indexOf(a.id) < 0 && a.check(state)) {
             state.achievements.push(a.id);
-            toast("업적 달성: " + a.name + " — " + a.desc);
+            addCurrency("star", 2, true);
+            toast("업적 달성: " + a.name + " — " + a.desc + " ⭐ 별조각 +2");
             beep(988, 0.18, "triangle");
           }
         });
@@ -2435,11 +2646,16 @@
         var s = JSON.parse(json);
         if (typeof s !== "object" || s === null || typeof s.bank !== "number") throw new Error("bad");
         var clean = freshState();
-        ["bank", "total", "totalRun", "clicks", "goldenClicks", "seeds", "prestiges", "playSeconds", "dailyStreak"].forEach(function (k) {
+        ["bank", "total", "totalRun", "clicks", "goldenClicks", "seeds", "seedsTotal", "goldShards", "starShards", "prestiges", "playSeconds", "dailyStreak"].forEach(function (k) {
           if (typeof s[k] === "number" && isFinite(s[k]) && s[k] >= 0) clean[k] = s[k];
         });
         if (typeof s.lastDaily === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.lastDaily)) clean.lastDaily = s.lastDaily;
         clean.dailyStreak = Math.floor(clean.dailyStreak || 0);
+        clean.goldShards = Math.floor(clean.goldShards || 0);
+        clean.starShards = Math.floor(clean.starShards || 0);
+        clean.seeds = Math.floor(clean.seeds || 0);
+        /* 구버전 저장: 누적 씨앗이 없으면 보유 씨앗을 누적으로 봐서 보너스를 유지 */
+        clean.seedsTotal = Math.max(Math.floor(clean.seedsTotal || 0), clean.seeds);
         if (s.owned && typeof s.owned === "object") {
           GENERATORS.forEach(function (g) {
             var v = s.owned[g.id];
@@ -2595,8 +2811,10 @@
         state.dailyStreak = streak;
         state.lastDaily = dayKey();
         earn(reward);
+        var starReward = streak >= 7 ? 3 : streak >= 3 ? 2 : 1;
+        addCurrency("star", starReward, true);
         beep(1174, 0.22, "sine");
-        toast(streak + "일차 출석! 오늘의 귤 " + fmt(reward) + "개를 받았어요.");
+        toast(streak + "일차 출석! 오늘의 귤 " + fmt(reward) + "개와 ⭐ 별조각 " + starReward + "개를 받았어요.");
         checkAchievements();
         renderAll();
         autoSave();
@@ -2634,9 +2852,10 @@
           "6. 진행 상황은 자동 저장되고, 비운 동안의 수확(최대 8시간치)도 돌아왔을 때 받아요.<br>" +
           "7. 오늘의 귤은 매일 한 번 받을 수 있고, 연속으로 오면 보상이 조금씩 늘어요.<br>" +
           "8. 스킨 탭에서 귤로 사거나 조건을 채워 스킨을 모으고 장착할 수 있어요. 새 시즌에도 스킨은 남아요.<br>" +
-          "9. 거래소 탭에서는 다른 유저와 게임 속 귤로 스킨을 사고팔 수 있어요. 게임 귤을 거래 지갑에 입금한 뒤 구매하고, 팔 때는 수수료 5%가 빠져요.<br>" +
-          "10. 큰 귤을 클릭할 때마다 약 1% 확률로 스킨이 떨어져요. 스킨은 모두 115종이에요.<br>" +
-          "11. 거래소 탭에서 회원가입하면 다른 기기에서도 지갑과 스킨을 이어 쓸 수 있어요. 앱 설치와 알림, 저사양 모드는 위쪽 버튼에서 켤 수 있어요.",
+          "9. 거래소 탭에서는 다른 유저와 게임 속 화폐로 스킨을 사고팔 수 있어요. 화폐를 거래 지갑에 입금한 뒤 구매하고, 팔 때는 수수료 5%가 빠져요. 시세는 주식처럼 계속 움직여요.<br>" +
+          "10. 화폐는 귤, 황금 조각(황금귤·고등급 드롭), 씨앗(새 시즌), 별조각(출석·업적) 네 가지예요. 일부 스킨은 신규 화폐로만 살 수 있고, 거래소 환전소에서 바꿀 수 있어요(수수료 10%).<br>" +
+          "11. 큰 귤을 클릭할 때마다 약 1% 확률로 스킨이 떨어져요. 스킨은 모두 115종이에요.<br>" +
+          "12. 거래소 탭에서 회원가입하면 다른 기기에서도 지갑과 스킨을 이어 쓸 수 있어요. 앱 설치와 알림, 저사양 모드는 위쪽 버튼에서 켤 수 있어요.",
           "알겠어요", null);
       });
 

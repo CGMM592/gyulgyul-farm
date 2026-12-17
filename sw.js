@@ -1,6 +1,6 @@
 /* 귤귤 농장 서비스 워커 — 앱 셸 캐시로 오프라인에서도 게임이 열려요.
    거래소(Supabase)·광고 등 외부 요청은 캐시하지 않습니다. */
-var CACHE = "gyulgyul-farm-v2";
+var CACHE = "gyulgyul-farm-v3";
 var APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (event) {
