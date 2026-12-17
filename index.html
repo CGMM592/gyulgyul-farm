@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="귤을 눌러 수확하고 시설을 사면 가만히 있어도 귤이 쌓이는 무료 방치형 미니게임, 귤귤 농장입니다. 진행 상황은 자동 저장돼요." />
+    <meta name="description" content="귤을 눌러 수확하고 시설을 사면 가만히 있어도 귤이 쌓이는 무료 방치형 미니게임, 귤귤 농장입니다. 매일 오늘의 귤 보상도 받아요." />
     <link rel="canonical" href="https://cgmm592.github.io/gyulgyul-farm/" />
     <meta name="theme-color" content="#f5820b" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%8A%3C/text%3E%3C/svg%3E" />
@@ -119,6 +119,19 @@
         border: 1.5px dashed var(--orange);
       }
       .frenzy-banner.on { display: block; }
+      .daily-btn {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        width: calc(100% - 40px); margin: 12px 20px 0; padding: 13px 16px; text-align: left;
+        border: 1.5px solid var(--gold); border-radius: 16px;
+        background: linear-gradient(180deg, var(--orange-soft), var(--panel));
+        box-shadow: var(--shadow);
+      }
+      .daily-btn .daily-main { font-weight: 900; color: var(--orange-deep); }
+      .daily-btn .daily-sub { display: block; margin-top: 2px; color: var(--ink-soft); font-size: .85rem; font-weight: 700; }
+      .daily-btn .daily-reward { flex: none; font-family: "Jua", sans-serif; font-size: 1.25rem; color: var(--leaf-deep); }
+      .daily-btn:disabled { border-color: var(--line); background: var(--panel-2); box-shadow: none; cursor: default; }
+      .daily-btn:disabled .daily-main, .daily-btn:disabled .daily-reward { color: var(--ink-soft); }
+      footer.note a { color: var(--leaf-deep); font-weight: 800; }
 
       .stage {
         position: relative; height: 380px; margin-top: 8px; overflow: hidden;
@@ -345,6 +358,10 @@
             <div class="rates">초당 <b id="rateAmount">0</b>귤 · 클릭당 <b id="clickAmount">1</b>귤</div>
           </div>
           <div class="frenzy-banner" id="frenzyBanner" role="status"></div>
+          <button type="button" class="daily-btn" id="dailyBtn">
+            <span><span class="daily-main" id="dailyTitle">오늘의 귤 받기</span><span class="daily-sub" id="dailySub">매일 한 번, 연속으로 올수록 더 받아요</span></span>
+            <span class="daily-reward" id="dailyReward"></span>
+          </button>
 
           <div class="stage" id="stage">
             <div class="cloud c1" aria-hidden="true"></div>
@@ -432,7 +449,7 @@
         </section>
       </div>
 
-      <footer class="note">가끔 나타나는 황금귤을 누르면 보너스를 받아요. 시설을 많이 살수록 과수원이 풍성해져요.</footer>
+      <footer class="note">가끔 나타나는 황금귤을 누르면 보너스를 받아요. 시설을 많이 살수록 과수원이 풍성해져요.<br><a href="https://cgmm592.github.io/guide.html">귤귤 농장 공략</a> · <a href="https://cgmm592.github.io/">홈</a> · <a href="https://cgmm592.github.io/privacy.html">개인정보처리방침</a></footer>
     </div>
 
     <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -511,7 +528,9 @@
         { id: "a6", name: "시설 25개", desc: "시설 합계 25개 보유", check: function (s) { return totalOwned(s) >= 25; } },
         { id: "a7", name: "시설 100개", desc: "시설 합계 100개 보유", check: function (s) { return totalOwned(s) >= 100; } },
         { id: "a8", name: "황금귤 사냥꾼", desc: "황금귤 3번 잡기", check: function (s) { return s.goldenClicks >= 3; } },
-        { id: "a9", name: "새 시즌의 시작", desc: "새 시즌 1번 시작", check: function (s) { return s.prestiges >= 1; } }
+        { id: "a9", name: "새 시즌의 시작", desc: "새 시즌 1번 시작", check: function (s) { return s.prestiges >= 1; } },
+        { id: "a10", name: "3일 연속 출석", desc: "오늘의 귤 3일 연속 받기", check: function (s) { return (s.dailyStreak || 0) >= 3; } },
+        { id: "a11", name: "일주일 개근", desc: "오늘의 귤 7일 연속 받기", check: function (s) { return (s.dailyStreak || 0) >= 7; } }
       ];
 
       var SEED_BASE = 50000; // 이번 시즌 수확량 기준 씨앗 계산
@@ -521,7 +540,8 @@
         return {
           bank: 0, total: 0, totalRun: 0, clicks: 0, goldenClicks: 0,
           owned: {}, upgrades: [], achievements: [],
-          seeds: 0, prestiges: 0, playSeconds: 0
+          seeds: 0, prestiges: 0, playSeconds: 0,
+          lastDaily: "", dailyStreak: 0
         };
       }
       var state = freshState();
@@ -570,6 +590,43 @@
       function clickValue() { return multOf("click") * seedMult() * frenzyMult(); }
       function seedsForRun(totalRun) { return Math.floor(Math.sqrt(totalRun / SEED_BASE)); }
       function nextSeedAt(seeds) { return SEED_BASE * (seeds + 1) * (seeds + 1); }
+
+      /* ---------- daily reward ---------- */
+      function dayKey(date) {
+        var d = date || new Date();
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      }
+      function yesterdayKey() {
+        var d = new Date();
+        d.setDate(d.getDate() - 1);
+        return dayKey(d);
+      }
+      function nextDailyStreak() {
+        if (state.lastDaily === dayKey()) return Math.max(1, state.dailyStreak || 1);
+        if (state.lastDaily === yesterdayKey()) return (state.dailyStreak || 0) + 1;
+        return 1;
+      }
+      function dailyRewardAmount() {
+        var streak = nextDailyStreak();
+        var base = Math.max(100, baseRate() * 1800, clickValue() / Math.max(1, frenzyMult()) * 50);
+        var streakBonus = 1 + Math.min(streak - 1, 6) * 0.1;
+        return Math.floor(base * streakBonus);
+      }
+      function renderDaily() {
+        var btn = $("dailyBtn");
+        if (!btn) return;
+        var claimed = state.lastDaily === dayKey();
+        btn.disabled = claimed;
+        $("dailyTitle").textContent = claimed ? "오늘의 귤을 받았어요" : "오늘의 귤 받기";
+        $("dailySub").textContent = claimed
+          ? (state.dailyStreak || 1) + "일 연속 출석 중 · 내일 또 와서 이어가세요"
+          : nextDailyStreak() + "일차 출석 · 연속으로 올수록 보상이 10%씩 늘어요";
+        $("dailyReward").textContent = claimed ? "내일 또" : "+" + fmt(dailyRewardAmount()) + "귤";
+        btn.setAttribute("aria-label", claimed
+          ? "오늘의 귤을 이미 받았어요. " + (state.dailyStreak || 1) + "일 연속 출석 중"
+          : "오늘의 귤 " + fmt(dailyRewardAmount()) + "개 받기");
+      }
 
       function bulkCost(gen, owned, qty) {
         var first = gen.cost * Math.pow(GROWTH, owned);
@@ -775,7 +832,8 @@
           ["시설 합계", totalOwned(state) + "개"],
           ["황금귤", state.goldenClicks + "번"],
           ["씨앗", state.seeds + "개"],
-          ["플레이 시간", mins + "분 " + secs + "초"]
+          ["플레이 시간", mins + "분 " + secs + "초"],
+          ["연속 출석", (state.dailyStreak || 0) + "일"]
         ];
         $("statGrid").innerHTML = stats.map(function (s) {
           return '<div class="stat"><div class="k">' + s[0] + '</div><div class="v">' + s[1] + "</div></div>";
@@ -802,6 +860,7 @@
         } else {
           banner.classList.remove("on");
         }
+        renderDaily();
         renderGenerators();
         renderUpgrades(false);
         renderSeason();
@@ -905,7 +964,9 @@
               total: state.total,
               clicks: state.clicks,
               goldenClicks: state.goldenClicks,
-              playSeconds: state.playSeconds
+              playSeconds: state.playSeconds,
+              lastDaily: state.lastDaily,
+              dailyStreak: state.dailyStreak
             };
             state = freshState();
             state.seeds = keep.seeds;
@@ -915,6 +976,8 @@
             state.clicks = keep.clicks;
             state.goldenClicks = keep.goldenClicks;
             state.playSeconds = keep.playSeconds;
+            state.lastDaily = keep.lastDaily;
+            state.dailyStreak = keep.dailyStreak;
             frenzyUntil = 0;
             buildGenList();
             renderUpgrades(true);
@@ -989,9 +1052,11 @@
         var s = JSON.parse(json);
         if (typeof s !== "object" || s === null || typeof s.bank !== "number") throw new Error("bad");
         var clean = freshState();
-        ["bank", "total", "totalRun", "clicks", "goldenClicks", "seeds", "prestiges", "playSeconds"].forEach(function (k) {
+        ["bank", "total", "totalRun", "clicks", "goldenClicks", "seeds", "prestiges", "playSeconds", "dailyStreak"].forEach(function (k) {
           if (typeof s[k] === "number" && isFinite(s[k]) && s[k] >= 0) clean[k] = s[k];
         });
+        if (typeof s.lastDaily === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.lastDaily)) clean.lastDaily = s.lastDaily;
+        clean.dailyStreak = Math.floor(clean.dailyStreak || 0);
         if (s.owned && typeof s.owned === "object") {
           GENERATORS.forEach(function (g) {
             var v = s.owned[g.id];
@@ -1096,6 +1161,21 @@
         if (document.visibilityState === "hidden") autoSave();
       });
 
+      /* ---------- daily reward claim ---------- */
+      $("dailyBtn").addEventListener("click", function () {
+        if (state.lastDaily === dayKey()) return;
+        var streak = nextDailyStreak();
+        var reward = dailyRewardAmount();
+        state.dailyStreak = streak;
+        state.lastDaily = dayKey();
+        earn(reward);
+        beep(1174, 0.22, "sine");
+        toast(streak + "일차 출석! 오늘의 귤 " + fmt(reward) + "개를 받았어요.");
+        checkAchievements();
+        renderAll();
+        autoSave();
+      });
+
       /* ---------- header buttons ---------- */
       $("shareBtn").addEventListener("click", function () {
         var url = "https://cgmm592.github.io/gyulgyul-farm/";
@@ -1125,7 +1205,8 @@
           "3. 업그레이드로 클릭과 시설 생산을 키우세요.<br>" +
           "4. 가끔 나타나는 황금귤을 누르면 보너스나 3배 시간이 와요.<br>" +
           "5. 귤을 많이 모은 뒤 새 시즌을 시작하면 씨앗으로 영구히 강해져요.<br>" +
-          "6. 진행 상황은 자동 저장되고, 비운 동안의 수확(최대 8시간치)도 돌아왔을 때 받아요.",
+          "6. 진행 상황은 자동 저장되고, 비운 동안의 수확(최대 8시간치)도 돌아왔을 때 받아요.<br>" +
+          "7. 오늘의 귤은 매일 한 번 받을 수 있고, 연속으로 오면 보상이 조금씩 늘어요.",
           "알겠어요", null);
       });
 
