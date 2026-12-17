@@ -358,7 +358,7 @@
       .skin-btn.equipped { background: var(--leaf-deep); }
       .skin-btn.locked-btn { background: var(--panel); color: var(--ink-soft); border: 1.5px solid var(--line); }
 
-      /* ---------- market (체험판) ---------- */
+      /* ---------- market ---------- */
       .tabs button { padding: 14px 2px; font-size: .94rem; }
       .market-total {
         margin: 8px 16px 2px; padding: 12px 14px; border-radius: 14px;
@@ -376,6 +376,32 @@
       .chg-down { color: #2e6fd8; font-weight: 800; }
       .chg-flat { color: var(--ink-soft); font-weight: 800; }
       .spark { display: block; margin-top: 4px; }
+
+      /* ---------- market (실제 거래소) ---------- */
+      .mkt-head { padding: 14px 16px 2px; font-family: "Jua", sans-serif; font-size: 1.02rem; }
+      .mkt-status { padding: 0 16px; color: var(--ink-soft); font-size: .86rem; line-height: 1.5; }
+      .mkt-error {
+        margin: 8px 16px; padding: 12px 14px; border-radius: 14px; line-height: 1.55;
+        background: #fdecea; color: #8c2b20; border: 1.5px solid #f0c4bd; font-size: .88rem; font-weight: 700;
+      }
+      @media (prefers-color-scheme: dark) { .mkt-error { background: #3a2320; color: #ffb4a8; border-color: #6e3a35; } }
+      .mkt-row { display: flex; gap: 8px; padding: 8px 16px 2px; flex-wrap: wrap; align-items: center; }
+      .mkt-row label { font-size: .86rem; font-weight: 800; color: var(--ink-soft); }
+      .mkt-input {
+        border: 1.5px solid var(--line); border-radius: 12px; background: var(--panel-2);
+        color: var(--ink); padding: 10px 12px; font-size: .95rem; font-weight: 700; min-width: 0;
+      }
+      .mkt-input.grow { flex: 1; }
+      select.mkt-input { flex: 1; }
+      .mkt-btn {
+        border: none; border-radius: 12px; padding: 10px 16px; font-weight: 800;
+        background: var(--orange); color: #fff; font-size: .92rem; flex: none;
+      }
+      .mkt-btn.secondary { background: var(--panel-2); color: var(--ink); border: 1.5px solid var(--line); }
+      .mkt-btn.sell { background: var(--leaf-deep); }
+      .mkt-btn:disabled { background: var(--disabled); color: #fff; cursor: not-allowed; }
+      .mkt-note { padding: 4px 16px 0; color: var(--ink-soft); font-size: .8rem; line-height: 1.5; }
+      .mkt-empty { padding: 10px 16px 4px; color: var(--ink-soft); font-size: .88rem; line-height: 1.55; }
     </style>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7273516948518235" crossorigin="anonymous"></script>
 <meta property="og:type" content="website">
@@ -488,15 +514,53 @@
 
           <div id="panel-skin" hidden>
             <div class="skin-head">스킨 수집 <span id="skinCount"></span></div>
-            <p class="skin-sub">귤로 사거나 조건을 채워 모으는 꾸미기 스킨이에요. 장착하면 큰 귤의 모습이 바뀌어요. 기준 가치는 거래소 탭 시세의 기준이 돼요. 같은 스킨을 여러 개 모을 수도 있어요. 실제 돈으로는 거래할 수 없어요.</p>
+            <p class="skin-sub">귤로 사거나 조건을 채워 모으는 꾸미기 스킨이에요. 장착하면 큰 귤의 모습이 바뀌어요. 거래소 탭에서 로컬 스킨을 등록하면 다른 유저에게 팔 수 있어요. 같은 스킨을 여러 개 모을 수도 있어요. 실제 돈으로는 거래할 수 없어요.</p>
             <div class="list" id="skinList"></div>
           </div>
 
           <div id="panel-market" hidden>
-            <div class="skin-head">스킨 거래소 <span style="font-size:.8rem;color:var(--ink-soft)">체험판</span></div>
-            <p class="skin-sub">아직 실제 유저끼리 거래하는 곳이 아니에요. 가상 거래로 8초마다 시세가 오르내리는 체험판이라, 게임 속 귤로만 사고팔 수 있어요. 팔 때는 수수료 5%가 빠져요. 실제 돈으로는 거래할 수 없어요.</p>
-            <div class="market-total">내 스킨 평가액 <span class="v" id="marketTotal">0귤</span><br><small id="marketTotalSub" style="color:var(--ink-soft);font-weight:700"></small></div>
-            <div class="list" id="marketList"></div>
+            <div class="skin-head">스킨 거래소</div>
+            <p class="skin-sub">다른 유저와 게임 속 귤로만 스킨을 사고파는 실제 거래소예요. 팔 때는 수수료 5%가 빠져요. 실제 돈으로는 거래할 수 없고, 귤을 현금으로 바꿀 수도 없어요.</p>
+            <p class="mkt-status" id="mktStatus">거래소를 열면 자동으로 익명 계정이 만들어져요.</p>
+            <div class="mkt-error" id="mktError" hidden></div>
+            <div id="mktBody" hidden>
+              <div class="mkt-row">
+                <label for="nickInput">닉네임</label>
+                <input class="mkt-input grow" id="nickInput" maxlength="16" placeholder="닉네임 (1~16자)" autocomplete="off">
+                <button type="button" class="mkt-btn secondary" id="nickBtn">저장</button>
+                <button type="button" class="mkt-btn secondary" id="mktRefreshBtn">새로고침</button>
+              </div>
+
+              <div class="mkt-head">내 거래 지갑</div>
+              <div class="market-total">지갑 잔액 <span class="v" id="walletBank">0귤</span><br>
+                <small style="color:var(--ink-soft);font-weight:700">게임 보유 귤 <span id="walletLocal">0귤</span> · 스킨 구매는 지갑 잔액으로 해요</small></div>
+              <div class="mkt-row">
+                <label for="depositInput">입금</label>
+                <input class="mkt-input grow" id="depositInput" type="number" min="1" inputmode="numeric" placeholder="입금할 귤 수">
+                <button type="button" class="mkt-btn" id="depositBtn">지갑에 입금</button>
+              </div>
+              <p class="mkt-note">입금한 귤은 게임으로 되돌릴 수 없어요. 입금 가능량은 처음 20만 귤, 이후 초당 250귤씩 차올라 최대 300만 귤까지 쌓여요.</p>
+
+              <div class="mkt-head">로컬 스킨 등록</div>
+              <p class="mkt-note">스킨 탭에서 모은 스킨을 거래소 인벤토리로 옮기면 팔 수 있어요. 스킨마다 한 번만 등록할 수 있고, 로컬 스킨은 그대로 남아요.</p>
+              <div class="list" id="syncList"></div>
+
+              <div class="mkt-head">내 거래소 스킨</div>
+              <div class="list" id="invList"></div>
+              <div class="mkt-row">
+                <label for="sellSelect">판매 등록</label>
+                <select class="mkt-input" id="sellSelect" aria-label="판매할 스킨"></select>
+                <input class="mkt-input" id="sellPrice" type="number" min="1" inputmode="numeric" placeholder="가격(귤)" style="width:130px" aria-label="판매 가격">
+                <button type="button" class="mkt-btn sell" id="sellBtn">등록</button>
+              </div>
+              <p class="mkt-note">등록하면 스킨 1개가 거래소에 맡겨지고, 팔리면 수수료 5%를 뺀 금액이 지갑에 들어와요. 내 목록은 아래에서 취소할 수 있어요.</p>
+
+              <div class="mkt-head">판매 목록</div>
+              <div class="list" id="listingList"></div>
+
+              <div class="mkt-head">시세 (최근 체결가)</div>
+              <div class="list" id="priceList"></div>
+            </div>
           </div>
 
           <div id="panel-rec" hidden>
@@ -533,6 +597,7 @@
       </div>
     </div>
 
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
       "use strict";
 
@@ -638,7 +703,7 @@
 
       var SEED_BASE = 50000; // 이번 시즌 수확량 기준 씨앗 계산
 
-      /* 거래소 체험판: 가상 시세. 기준 가치의 0.3~3배 안에서 평균 회귀 */
+      /* 구버전 체험판 시세 데이터: 저장 코드 호환용으로만 유지 */
       var MARKET_VOL = { "일반": 0.02, "희귀": 0.035, "영웅": 0.055, "전설": 0.08 };
       function clampPrice(k, price) {
         return Math.min(k.value * 3, Math.max(k.value * 0.3, price));
@@ -1054,56 +1119,156 @@
       }
 
 
-      /* ---------- market (체험판: 가상 시세) ---------- */
-      function marketPrice(k) {
-        var p = state.market && state.market.prices[k.id];
-        return clampPrice(k, (typeof p === "number" && isFinite(p) && p > 0) ? p : k.value);
-      }
-      function pushHistory(k) {
-        var h = state.market.history[k.id] || (state.market.history[k.id] = []);
-        h.push(state.market.prices[k.id]);
-        while (h.length > 30) h.shift();
-      }
-      function tickMarket() {
-        SKINS.forEach(function (k) {
-          var p = marketPrice(k);
-          var drift = -0.12 * Math.log(p / k.value); // 기준 가치로 평균 회귀
-          var shock = (Math.random() * 2 - 1) * (MARKET_VOL[k.grade] || 0.03);
-          state.market.prices[k.id] = clampPrice(k, p * Math.exp(drift + shock));
-          pushHistory(k);
+      /* ---------- market (실제 거래소: Supabase) ---------- */
+      /* Project URL과 anon key는 공개 클라이언트 키예요. service_role 키는 절대 넣지 마세요. */
+      var SUPABASE_URL = "https://znmujkeyzdhkvufdikgt.supabase.co";
+      var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpubXVqa2V5emRoa3Z1ZmRpa2d0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0ODA2ODYsImV4cCI6MjExMzA1NjY4Nn0.1wZOZOPz_eEfxul5ss-VumnFkleJawE3SyUa8fG6XKg";
+      var sb = null, sbUser = null, sbProfile = null;
+      var sbReady = false, sbBusy = false, sbLastFetch = 0, sbClaimsOk = true;
+      var sbData = { prices: {}, history: {}, listings: [], inventory: {}, claims: {}, nicknames: {} };
+
+      function escapeHtml(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
         });
-        state.market.lastTick = Date.now();
       }
-      function nudgePrice(k, factor) {
-        state.market.prices[k.id] = clampPrice(k, marketPrice(k) * factor);
-        var h = state.market.history[k.id];
-        if (h && h.length) h[h.length - 1] = state.market.prices[k.id];
+      function depositCheck(amount, localBank) {
+        if (!isFinite(amount) || amount < 1) return "입금할 귤 수를 입력해 주세요.";
+        if (amount > Math.floor(localBank)) return "게임 보유 귤보다 많이 입금할 수 없어요.";
+        return null;
       }
-      function marketBuy(k) {
-        var price = Math.ceil(marketPrice(k));
-        if (state.bank < price) return;
-        state.bank -= price;
-        addSkin(k.id);
-        nudgePrice(k, 1.02);
-        toast(k.name + " 1개를 " + fmt(price) + "귤에 샀어요. (보유 " + skinQty(k.id) + "개)");
-        beep(880, 0.14, "sine");
-        renderSkins(true); renderMarket(true); renderAll(); autoSave();
+      function groupPriceHistory(rows) {
+        var bySkin = {};
+        (rows || []).slice().reverse().forEach(function (r) {
+          if (!bySkin[r.skin_id]) bySkin[r.skin_id] = [];
+          bySkin[r.skin_id].push(Number(r.price));
+        });
+        Object.keys(bySkin).forEach(function (id) { bySkin[id] = bySkin[id].slice(-24); });
+        return bySkin;
       }
-      function marketSell(k) {
-        if (k.id === "classic" || skinQty(k.id) < 1) return;
-        var proceeds = Math.floor(marketPrice(k) * 0.95);
-        state.bank += proceeds;
-        state.skins[k.id] = skinQty(k.id) - 1;
-        if (state.skins[k.id] <= 0) delete state.skins[k.id];
-        if (state.equippedSkin === k.id && !ownsSkin(k.id)) state.equippedSkin = "classic";
-        nudgePrice(k, 0.98);
-        toast(k.name + " 1개를 팔아 " + fmt(proceeds) + "귤을 받았어요. (수수료 5%)");
-        beep(660, 0.14, "sine");
-        renderSkins(true); renderMarket(true); renderAll(); autoSave();
+      function sbErrText(e) {
+        var msg = (e && e.message) || String(e || "알 수 없는 오류");
+        if ((e && e.code === "PGRST202") || msg.indexOf("Could not find the function") >= 0) {
+          return "서버 업데이트(v2 SQL)가 아직 실행되지 않았어요. 운영자가 supabase-schema-v2.sql을 실행하면 이 기능을 쓸 수 있어요.";
+        }
+        return msg;
       }
-      function sparkline(k) {
-        var h = (state.market.history[k.id] || []).slice(-24);
-        if (h.length < 2) h = [k.value, marketPrice(k)];
+      function setMarketError(msg) {
+        var box = $("mktError");
+        box.hidden = !msg;
+        box.textContent = msg || "";
+      }
+      function setMarketStatus(msg) { $("mktStatus").textContent = msg; }
+
+      /* renderAll(120ms 주기)에서 불리는 가벼운 갱신: 로컬 귤 표시만 */
+      var lastWalletLocal = "";
+      function renderMarket() {
+        var el = $("walletLocal");
+        if (!el) return;
+        var t = fmt(state.bank) + "귤";
+        if (t !== lastWalletLocal) { lastWalletLocal = t; el.textContent = t; }
+      }
+
+      function openMarket() {
+        renderMarket();
+        if (!sbReady) { initMarket(); return; }
+        if (Date.now() - sbLastFetch > 15000) refreshMarket();
+      }
+
+      async function initMarket() {
+        if (sbBusy) return;
+        if (!window.supabase || !window.supabase.createClient) {
+          setMarketError("거래소 연결 모듈을 불러오지 못했어요. 인터넷 연결을 확인하고 거래소 탭을 다시 열어 주세요. 게임은 그대로 즐길 수 있어요.");
+          setMarketStatus("거래소에 연결하지 못했어요.");
+          return;
+        }
+        sbBusy = true;
+        setMarketError("");
+        setMarketStatus("거래소에 연결하는 중이에요…");
+        try {
+          if (!sb) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          var sess = await sb.auth.getSession();
+          if (sess.error) throw sess.error;
+          sbUser = sess.data.session ? sess.data.session.user : null;
+          if (!sbUser) {
+            var anon = await sb.auth.signInAnonymously();
+            if (anon.error) throw anon.error;
+            sbUser = anon.data.user;
+          }
+          var prof = await sb.rpc("ensure_profile");
+          if (prof.error) throw prof.error;
+          sbProfile = prof.data;
+          sbReady = true;
+          $("mktBody").hidden = false;
+          $("nickInput").value = sbProfile.nickname || "";
+          setMarketStatus("연결됐어요. 익명 계정이라 이 브라우저에서만 이어져요. 브라우저 데이터를 지우면 지갑과 스킨을 잃을 수 있어요.");
+          sbBusy = false;
+          await refreshMarket();
+        } catch (e) {
+          sbBusy = false;
+          setMarketError("거래소에 연결하지 못했어요: " + sbErrText(e) + " 게임은 그대로 즐길 수 있어요.");
+          setMarketStatus("연결에 실패했어요. 거래소 탭을 다시 열면 재시도해요.");
+        }
+      }
+
+      async function refreshMarket() {
+        if (!sbReady || sbBusy) return;
+        sbBusy = true;
+        try {
+          var results = await Promise.all([
+            sb.from("market_prices").select("*"),
+            sb.from("listings").select("*").eq("status", "active").order("price", { ascending: true }).limit(200),
+            sb.from("price_history").select("skin_id,price,created_at").order("created_at", { ascending: false }).limit(360),
+            sb.from("inventory").select("*").eq("user_id", sbUser.id),
+            sb.from("skin_sync_claims").select("skin_id").eq("user_id", sbUser.id),
+            sb.from("profiles").select("*").eq("id", sbUser.id).single()
+          ]);
+          var labels = ["시세", "판매 목록", "가격 기록", "내 스킨", "등록 기록", "내 정보"];
+          for (var i = 0; i < results.length; i++) {
+            if (results[i].error) {
+              if (i === 4) { sbClaimsOk = false; continue; } // v2 미실행 시 등록 기록만 없음
+              throw new Error(labels[i] + " 조회 실패: " + sbErrText(results[i].error));
+            }
+          }
+          sbData.prices = {};
+          (results[0].data || []).forEach(function (r) { sbData.prices[r.skin_id] = r; });
+          sbData.listings = results[1].data || [];
+          sbData.history = groupPriceHistory(results[2].data || []);
+          sbData.inventory = {};
+          (results[3].data || []).forEach(function (r) { sbData.inventory[r.skin_id] = r.qty; });
+          sbData.claims = {};
+          if (!results[4].error) {
+            sbClaimsOk = true;
+            (results[4].data || []).forEach(function (r) { sbData.claims[r.skin_id] = true; });
+          }
+          if (results[5].data) sbProfile = results[5].data;
+          /* 판매자 닉네임 (v2의 public_profiles 뷰, 없으면 기본 이름) */
+          sbData.nicknames = {};
+          var sellerIds = [];
+          sbData.listings.forEach(function (l) {
+            if (sellerIds.indexOf(l.seller_id) < 0) sellerIds.push(l.seller_id);
+          });
+          if (sellerIds.length) {
+            var nicks = await sb.from("public_profiles").select("id,nickname").in("id", sellerIds);
+            if (!nicks.error) (nicks.data || []).forEach(function (r) { sbData.nicknames[r.id] = r.nickname; });
+          }
+          sbLastFetch = Date.now();
+          setMarketError("");
+          renderMarketData();
+        } catch (e) {
+          setMarketError("거래소 정보를 불러오지 못했어요: " + sbErrText(e));
+        } finally {
+          sbBusy = false;
+        }
+      }
+
+      function skinPreviewHtml(k) {
+        return '<span class="skin-preview"' + (k.filter ? ' style="filter:' + k.filter + '"' : "") + '>🍊' +
+          (k.emoji ? '<span class="acc">' + k.emoji + "</span>" : "") + "</span>";
+      }
+      function sparklineFrom(values, base) {
+        var h = (values || []).slice(-24);
+        if (h.length < 2) h = [base, h.length ? h[0] : base];
         var min = Math.min.apply(null, h), max = Math.max.apply(null, h);
         var span = (max - min) || 1;
         var pts = h.map(function (v, i) {
@@ -1114,61 +1279,273 @@
           '<polyline points="' + pts + '" fill="none" stroke="' + (up ? "#c0392b" : "#2e6fd8") +
           '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
       }
-      var lastMarketKey = "";
-      function renderMarket(force) {
-        var list = $("marketList");
-        if (!list) return;
-        var totalValue = 0, totalQty = 0;
-        SKINS.forEach(function (k) {
-          totalValue += marketPrice(k) * skinQty(k.id);
-          totalQty += skinQty(k.id);
+      function lowestListing(skinId) {
+        var best = null;
+        sbData.listings.forEach(function (l) {
+          if (l.skin_id === skinId && (best === null || l.price < best)) best = l.price;
         });
-        $("marketTotal").textContent = fmt(totalValue) + "귤";
-        $("marketTotalSub").textContent = "스킨 " + totalQty + "개 보유 · 시세는 8초마다 바뀌어요 (체험판 가상 시세)";
-        var key = SKINS.map(function (k) {
-          return Math.round(marketPrice(k)) + ":" + skinQty(k.id) + ":" +
-            (state.bank >= Math.ceil(marketPrice(k)) ? 1 : 0);
-        }).join("|") + "|" + state.equippedSkin;
-        if (!force && key === lastMarketKey) return;
-        lastMarketKey = key;
-        list.innerHTML = "";
+        return best;
+      }
+
+      function renderMarketData() {
+        renderMarket();
+        $("walletBank").textContent = fmt(sbProfile ? sbProfile.bank : 0) + "귤";
+        if (document.activeElement !== $("nickInput")) {
+          $("nickInput").value = (sbProfile && sbProfile.nickname) || "";
+        }
+
+        /* 로컬 스킨 등록 */
+        var syncList = $("syncList");
+        syncList.innerHTML = "";
+        var syncable = SKINS.filter(function (k) {
+          return k.id !== "classic" && ownsSkin(k.id) && !sbData.claims[k.id];
+        });
+        if (!sbClaimsOk) {
+          syncList.innerHTML = '<p class="mkt-empty">서버 업데이트(v2 SQL)가 실행되면 로컬 스킨을 등록할 수 있어요.</p>';
+        } else if (!syncable.length) {
+          syncList.innerHTML = '<p class="mkt-empty">등록할 로컬 스킨이 없어요. 스킨 탭에서 스킨을 모으면 여기에 나타나요.</p>';
+        }
+        syncable.forEach(function (k) {
+          var div = document.createElement("div");
+          div.className = "item";
+          div.innerHTML = skinPreviewHtml(k) +
+            '<span class="info"><span class="name">' + k.name +
+            ' <span class="grade grade-' + k.grade + '">' + k.grade + '</span></span>' +
+            '<span class="desc">기준 가치 ' + fmt(k.value) + '귤 · 한 번만 등록할 수 있어요</span></span>';
+          var btn = document.createElement("button");
+          btn.type = "button"; btn.className = "mkt-btn";
+          btn.textContent = "거래소에 등록";
+          btn.addEventListener("click", function () { syncSkin(k); });
+          div.appendChild(btn);
+          syncList.appendChild(div);
+        });
+
+        /* 내 거래소 스킨 + 판매 등록 선택지 */
+        var invList = $("invList");
+        invList.innerHTML = "";
+        var invSkins = SKINS.filter(function (k) { return (sbData.inventory[k.id] || 0) > 0; });
+        if (!invSkins.length) {
+          invList.innerHTML = '<p class="mkt-empty">거래소 인벤토리가 비어 있어요. 로컬 스킨을 등록하거나 판매 목록에서 사 보세요.</p>';
+        }
+        invSkins.forEach(function (k) {
+          var div = document.createElement("div");
+          div.className = "item";
+          div.innerHTML = skinPreviewHtml(k) +
+            '<span class="info"><span class="name">' + k.name +
+            ' <span class="grade grade-' + k.grade + '">' + k.grade + '</span>' +
+            ' <span class="owned">보유 ' + sbData.inventory[k.id] + '개</span></span>' +
+            '<span class="desc">기준 가치 ' + fmt(k.value) + '귤</span></span>';
+          var btn = document.createElement("button");
+          btn.type = "button"; btn.className = "mkt-btn secondary";
+          btn.textContent = state.equippedSkin === k.id ? "장착 중" : "장착";
+          btn.disabled = state.equippedSkin === k.id;
+          btn.addEventListener("click", function () { equipServerSkin(k); });
+          div.appendChild(btn);
+          invList.appendChild(div);
+        });
+        var sellSelect = $("sellSelect");
+        var prevSel = sellSelect.value;
+        sellSelect.innerHTML = "";
+        invSkins.filter(function (k) { return k.id !== "classic"; }).forEach(function (k) {
+          var opt = document.createElement("option");
+          opt.value = k.id;
+          opt.textContent = k.name + " (" + sbData.inventory[k.id] + "개)";
+          sellSelect.appendChild(opt);
+        });
+        if (prevSel && sbData.inventory[prevSel] > 0) sellSelect.value = prevSel;
+        $("sellBtn").disabled = !sellSelect.options.length;
+        if (sellSelect.value && !$("sellPrice").value) {
+          var cur = sbData.prices[sellSelect.value];
+          $("sellPrice").value = cur ? cur.current_price : skinById(sellSelect.value).value;
+        }
+
+        /* 판매 목록 */
+        var listingList = $("listingList");
+        listingList.innerHTML = "";
+        if (!sbData.listings.length) {
+          listingList.innerHTML = '<p class="mkt-empty">아직 판매 중인 스킨이 없어요. 첫 판매자가 되어 보세요.</p>';
+        }
+        var order = {};
+        SKINS.forEach(function (k, i) { order[k.id] = i; });
+        sbData.listings.slice().sort(function (a, b) {
+          return (order[a.skin_id] - order[b.skin_id]) || (a.price - b.price);
+        }).forEach(function (l) {
+          var k = skinById(l.skin_id);
+          var mine = sbUser && l.seller_id === sbUser.id;
+          var seller = mine ? "내 목록" : (sbData.nicknames[l.seller_id] || "귤농부");
+          var div = document.createElement("div");
+          div.className = "item";
+          div.innerHTML = skinPreviewHtml(k) +
+            '<span class="info"><span class="name">' + k.name +
+            ' <span class="grade grade-' + k.grade + '">' + k.grade + '</span></span>' +
+            '<span class="desc"><b>' + fmt(l.price) + '귤</b> · 판매자 ' + escapeHtml(seller) + '</span></span>';
+          var btn = document.createElement("button");
+          btn.type = "button";
+          if (mine) {
+            btn.className = "mkt-btn secondary";
+            btn.textContent = "취소";
+            btn.addEventListener("click", function () { cancelListing(l); });
+          } else {
+            btn.className = "mkt-btn";
+            btn.textContent = "사기 " + fmt(l.price) + "귤";
+            btn.disabled = !sbProfile || sbProfile.bank < l.price;
+            if (btn.disabled) btn.title = "지갑 잔액이 부족해요. 먼저 입금해 주세요.";
+            btn.addEventListener("click", function () { buyListing(l); });
+          }
+          div.appendChild(btn);
+          listingList.appendChild(div);
+        });
+
+        /* 시세 */
+        var priceList = $("priceList");
+        priceList.innerHTML = "";
         SKINS.forEach(function (k) {
-          var price = marketPrice(k);
+          var row = sbData.prices[k.id];
+          var price = row ? Number(row.current_price) : k.value;
           var chg = (price / k.value - 1) * 100;
           var chgCls = chg > 0.05 ? "chg-up" : chg < -0.05 ? "chg-down" : "chg-flat";
           var chgText = (chg > 0 ? "▲ +" : chg < 0 ? "▼ " : "") + chg.toFixed(1) + "%";
-          var qty = skinQty(k.id);
+          var low = lowestListing(k.id);
           var div = document.createElement("div");
           div.className = "item";
-          div.innerHTML =
-            '<span class="skin-preview"' + (k.filter ? ' style="filter:' + k.filter + '"' : "") + '>🍊' +
-            (k.emoji ? '<span class="acc">' + k.emoji + "</span>" : "") + "</span>" +
+          div.innerHTML = skinPreviewHtml(k) +
             '<span class="info"><span class="name">' + k.name +
-            ' <span class="grade grade-' + k.grade + '">' + k.grade + "</span>" +
-            (qty > 0 ? ' <span class="owned">보유 ' + qty + "개</span>" : "") + "</span>" +
-            '<span class="desc">시세 <b>' + fmt(price) + '귤</b> <span class="' + chgCls + '">' + chgText +
-            "</span> · 기준 " + fmt(k.value) + "귤" +
-            (k.id === "classic" ? " · 기본 스킨은 팔 수 없어요" : "") + "</span>" +
-            sparkline(k) + "</span>";
-          var actions = document.createElement("span");
-          actions.className = "market-actions";
-          var buyBtn = document.createElement("button");
-          buyBtn.type = "button"; buyBtn.className = "market-btn";
-          buyBtn.textContent = "사기 " + fmt(Math.ceil(price)) + "귤";
-          buyBtn.disabled = state.bank < Math.ceil(price);
-          buyBtn.setAttribute("aria-label", k.name + " 스킨을 시세 " + fmt(Math.ceil(price)) + "귤에 사기");
-          buyBtn.addEventListener("click", function () { marketBuy(k); });
-          var sellBtn = document.createElement("button");
-          sellBtn.type = "button"; sellBtn.className = "market-btn sell";
-          sellBtn.textContent = "팔기 " + fmt(Math.floor(price * 0.95)) + "귤";
-          sellBtn.disabled = qty < 1 || k.id === "classic";
-          sellBtn.setAttribute("aria-label", k.name + " 스킨 1개를 수수료 5%를 빼고 팔기");
-          sellBtn.addEventListener("click", function () { marketSell(k); });
-          actions.appendChild(buyBtn); actions.appendChild(sellBtn);
-          div.appendChild(actions);
-          list.appendChild(div);
+            ' <span class="grade grade-' + k.grade + '">' + k.grade + '</span>' +
+            ((sbData.inventory[k.id] || 0) > 0 ? ' <span class="owned">보유 ' + sbData.inventory[k.id] + '개</span>' : '') +
+            '</span><span class="desc">시세 <b>' + fmt(price) + '귤</b> <span class="' + chgCls + '">' + chgText +
+            '</span> · 기준 ' + fmt(k.value) + '귤 · ' +
+            (low === null ? "판매 없음" : "최저 판매가 " + fmt(low) + "귤") + '</span>' +
+            sparklineFrom(sbData.history[k.id], k.value) + '</span>';
+          priceList.appendChild(div);
         });
       }
+
+      async function sbAction(fn) {
+        if (!sbReady || sbBusy) return;
+        sbBusy = true;
+        setMarketError("");
+        try {
+          await fn();
+        } catch (e) {
+          setMarketError(sbErrText(e));
+          toast("거래소 오류: " + sbErrText(e));
+        } finally {
+          sbBusy = false;
+        }
+        await refreshMarket();
+      }
+
+      function buyListing(l) {
+        var k = skinById(l.skin_id);
+        openModal("스킨을 살까요?",
+          k.name + " 1개를 <b>" + fmt(l.price) + "귤</b>에 사요. 지갑 잔액에서 빠져나가고, 스킨은 거래소 인벤토리에 들어와요.",
+          "사기",
+          function () {
+            sbAction(async function () {
+              var r = await sb.rpc("buy_listing", { p_listing_id: l.id });
+              if (r.error) throw r.error;
+              if (!ownsSkin(k.id)) { addSkin(k.id); renderSkins(true); autoSave(); }
+              toast(k.name + "을(를) 샀어요. 내 거래소 스킨에서 장착할 수 있어요.");
+              beep(880, 0.14, "sine");
+            });
+          });
+      }
+      function cancelListing(l) {
+        var k = skinById(l.skin_id);
+        sbAction(async function () {
+          var r = await sb.rpc("cancel_listing", { p_listing_id: l.id });
+          if (r.error) throw r.error;
+          toast(k.name + " 판매를 취소했어요. 스킨이 인벤토리로 돌아왔어요.");
+        });
+      }
+      function syncSkin(k) {
+        openModal("거래소에 등록할까요?",
+          k.name + " 1개를 거래소 인벤토리에 등록해요. 스킨마다 한 번만 등록할 수 있고, 로컬 스킨은 그대로 남아 장착할 수 있어요.",
+          "등록하기",
+          function () {
+            sbAction(async function () {
+              var r = await sb.rpc("sync_local_skin", { p_skin_id: k.id });
+              if (r.error) throw r.error;
+              toast(k.name + "을(를) 거래소에 등록했어요. 이제 팔 수 있어요.");
+              beep(880, 0.14, "sine");
+            });
+          });
+      }
+      function equipServerSkin(k) {
+        if (!ownsSkin(k.id)) addSkin(k.id);
+        state.equippedSkin = k.id;
+        toast(k.name + " 장착!");
+        beep(740, 0.1, "sine");
+        renderSkins(true);
+        renderAll();
+        autoSave();
+        if (sbReady) sb.rpc("equip_skin", { p_skin_id: k.id }).then(function () {}, function () {});
+        renderMarketData();
+      }
+
+      $("depositBtn").addEventListener("click", function () {
+        if (!sbReady) { toast("먼저 거래소에 연결해 주세요."); return; }
+        var amount = Math.floor(Number($("depositInput").value));
+        var err = depositCheck(amount, state.bank);
+        if (err) { toast(err); return; }
+        openModal("지갑에 입금할까요?",
+          "게임 귤 <b>" + fmt(amount) + "개</b>를 거래 지갑으로 옮겨요. 입금한 귤은 게임으로 되돌릴 수 없어요.",
+          "입금하기",
+          function () {
+            sbAction(async function () {
+              var r = await sb.rpc("deposit_wallet", { p_amount: amount });
+              if (r.error) throw r.error;
+              state.bank = Math.max(0, state.bank - amount);
+              sbProfile = r.data;
+              $("depositInput").value = "";
+              toast(fmt(amount) + "귤을 지갑에 입금했어요. 잔액 " + fmt(sbProfile.bank) + "귤");
+              beep(880, 0.14, "sine");
+              renderAll();
+              autoSave();
+            });
+          });
+      });
+      $("sellBtn").addEventListener("click", function () {
+        if (!sbReady) { toast("먼저 거래소에 연결해 주세요."); return; }
+        var skinId = $("sellSelect").value;
+        var price = Math.floor(Number($("sellPrice").value));
+        if (!skinId) { toast("판매할 스킨이 없어요."); return; }
+        if (!isFinite(price) || price < 1) { toast("가격은 1귤 이상으로 입력해 주세요."); return; }
+        var k = skinById(skinId);
+        openModal("판매 등록할까요?",
+          k.name + " 1개를 <b>" + fmt(price) + "귤</b>에 올려요. 팔리면 수수료 5%를 뺀 " +
+          fmt(Math.floor(price * 0.95)) + "귤이 지갑에 들어와요.",
+          "등록하기",
+          function () {
+            sbAction(async function () {
+              var r = await sb.rpc("create_listing", { p_skin_id: skinId, p_price: price });
+              if (r.error) throw r.error;
+              toast(k.name + "을(를) " + fmt(price) + "귤에 올렸어요.");
+              beep(740, 0.12, "sine");
+            });
+          });
+      });
+      $("sellSelect").addEventListener("change", function () {
+        var cur = sbData.prices[this.value];
+        $("sellPrice").value = cur ? cur.current_price : skinById(this.value).value;
+      });
+      $("nickBtn").addEventListener("click", function () {
+        if (!sbReady) { toast("먼저 거래소에 연결해 주세요."); return; }
+        var name = $("nickInput").value.trim();
+        if (name.length < 1 || name.length > 16) { toast("닉네임은 1~16자로 입력해 주세요."); return; }
+        sbAction(async function () {
+          var r = await sb.rpc("set_nickname", { p_nickname: name });
+          if (r.error) throw r.error;
+          sbProfile = r.data;
+          toast("닉네임을 '" + name + "'(으)로 바꿨어요.");
+        });
+      });
+      $("mktRefreshBtn").addEventListener("click", function () {
+        if (sbReady) refreshMarket(); else initMarket();
+      });
+      setInterval(function () {
+        if (sbReady && !$("panel-market").hidden && Date.now() - sbLastFetch > 25000) refreshMarket();
+      }, 30000);
 
       function renderRecords() {
         var mins = Math.floor(state.playSeconds / 60);
@@ -1299,7 +1676,7 @@
           if (pair[1] === "panel-rec") renderRecords();
           if (pair[1] === "panel-up") renderUpgrades(true);
           if (pair[1] === "panel-skin") renderSkins(true);
-          if (pair[1] === "panel-market") renderMarket(true);
+          if (pair[1] === "panel-market") openMarket();
         });
       });
 
@@ -1504,7 +1881,7 @@
               buildGenList();
               renderUpgrades(true);
               renderSkins(true);
-              renderMarket(true);
+              if (sbReady) renderMarketData();
               renderAll();
               autoSave();
               toast("불러왔어요. 이어서 수확하세요.");
@@ -1524,7 +1901,7 @@
             buildGenList();
             renderUpgrades(true);
             renderSkins(true);
-            renderMarket(true);
+            if (sbReady) renderMarketData();
             renderAll();
             autoSave();
             toast("새 농장을 시작했어요.");
@@ -1546,8 +1923,6 @@
           var data = JSON.parse(raw);
           if (!data || typeof data.code !== "string") return;
           state = decodeSave(data.code);
-          var missedTicks = Math.min(30, Math.floor((Date.now() - (state.market.lastTick || Date.now())) / 8000));
-          for (var mt = 0; mt < missedTicks; mt++) tickMarket();
           var awaySec = Math.min(Math.max((Date.now() - (data.savedAt || Date.now())) / 1000, 0), 8 * 3600);
           var gained = baseRate() * awaySec;
           if (awaySec >= 60 && gained >= 1) {
@@ -1614,7 +1989,7 @@
           "6. 진행 상황은 자동 저장되고, 비운 동안의 수확(최대 8시간치)도 돌아왔을 때 받아요.<br>" +
           "7. 오늘의 귤은 매일 한 번 받을 수 있고, 연속으로 오면 보상이 조금씩 늘어요.<br>" +
           "8. 스킨 탭에서 귤로 사거나 조건을 채워 스킨을 모으고 장착할 수 있어요. 새 시즌에도 스킨은 남아요.<br>" +
-          "9. 거래소 탭(체험판)에서는 가상 시세로 스킨을 귤에 사고팔 수 있어요. 실제 유저 거래는 아니고, 팔 때 수수료 5%가 빠져요.",
+          "9. 거래소 탭에서는 다른 유저와 게임 속 귤로 스킨을 사고팔 수 있어요. 게임 귤을 거래 지갑에 입금한 뒤 구매하고, 팔 때는 수수료 5%가 빠져요.",
           "알겠어요", null);
       });
 
@@ -1635,15 +2010,10 @@
         renderAll();
       }, 120);
 
-      setInterval(function () {
-        tickMarket();
-        if (!$("panel-market").hidden) renderMarket(true);
-        autoSave();
-      }, 8000);
       buildGenList();
       renderUpgrades(true);
       renderSkins(true);
-      renderMarket(true);
+      if (sbReady) renderMarketData();
       renderAll();
       scheduleGolden(true);
       setTimeout(function () {
