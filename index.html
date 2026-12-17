@@ -1853,7 +1853,10 @@
           var user = sess.data.session ? sess.data.session.user : null;
           if (user && isAnonUser(user)) {
             /* 익명 계정에 이메일/비밀번호를 붙여 지갑·스킨을 그대로 유지 */
-            var upd = await sb.auth.updateUser({ email: input.email, password: input.password });
+            var upd = await sb.auth.updateUser(
+              { email: input.email, password: input.password },
+              { emailRedirectTo: window.location.origin + window.location.pathname }
+            );
             if (upd.error) throw upd.error;
             $("authPassword").value = "";
             toast("회원가입했어요. 지금 지갑과 스킨이 계정에 연결됐어요. 인증 메일이 오면 링크를 눌러 주세요.");
@@ -1861,7 +1864,11 @@
             await connectAs(upd.data.user || user);
             return;
           }
-          var res = await sb.auth.signUp({ email: input.email, password: input.password });
+          var res = await sb.auth.signUp({
+            email: input.email,
+            password: input.password,
+            options: { emailRedirectTo: window.location.origin + window.location.pathname }
+          });
           if (res.error) throw res.error;
           $("authPassword").value = "";
           sbBusy = false;
