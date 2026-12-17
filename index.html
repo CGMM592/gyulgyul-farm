@@ -70,7 +70,7 @@
         }
       }
       * { box-sizing: border-box; }
-      html { -webkit-text-size-adjust: 100%; }
+      html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
       body {
         margin: 0;
         font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif;
@@ -78,8 +78,16 @@
         background-attachment: fixed;
         color: var(--ink);
         min-height: 100dvh;
+        /* 연속 탭/스와이프 시 풀투리프레시·오버스크롤로 화면이 당겨지지 않게
+           (일반 페이지 스크롤과 목록 스크롤은 그대로 동작) */
+        overscroll-behavior-y: none;
       }
-      button { font: inherit; color: inherit; cursor: pointer; }
+      button {
+        font: inherit; color: inherit; cursor: pointer;
+        /* 빠른 연속 탭 시 더블탭 줌 방지 */
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
       button:focus-visible, textarea:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
       .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; }
 
@@ -146,7 +154,13 @@
       .stage {
         position: relative; height: 380px; margin-top: 8px; overflow: hidden;
         background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 78%);
-        touch-action: manipulation; user-select: none; -webkit-user-select: none;
+        /* 게임 영역에서는 브라우저 스크롤·줌·풀투리프레시 제스처를 받지 않음.
+           manipulation은 세로 팬(스크롤)을 허용해 연속 탭 시 화면이 내려가므로 none 사용 */
+        touch-action: none;
+        overscroll-behavior: none;
+        user-select: none; -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
       }
       @media (max-width: 860px) { .stage { height: 340px; } }
       .cloud {
@@ -175,6 +189,8 @@
         position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
         width: 210px; height: 210px; border: none; background: none; padding: 0;
         border-radius: 50%; -webkit-tap-highlight-color: transparent;
+        touch-action: none; overscroll-behavior: none;
+        user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
       }
       .big-fruit svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 16px 18px rgba(120, 60, 0, .3)); }
       .big-fruit .fruit-body { transform-origin: 50% 55%; animation: sway 4.5s ease-in-out infinite; }
@@ -201,6 +217,8 @@
         position: absolute; width: 64px; height: 64px; border: none; background: none; padding: 0;
         z-index: 6; cursor: pointer; animation: goldenPulse 1s ease-in-out infinite;
         -webkit-tap-highlight-color: transparent;
+        touch-action: none; overscroll-behavior: none;
+        user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
       }
       .golden svg { width: 100%; height: 100%; filter: drop-shadow(0 0 14px rgba(245, 179, 1, .95)); }
       @keyframes goldenPulse { 0%,100% { transform: scale(1) rotate(-4deg); } 50% { transform: scale(1.14) rotate(4deg); } }
@@ -2498,7 +2516,13 @@
         state.totalRun += amount;
       }
 
-      $("bigFruit").addEventListener("pointerdown", function (e) {
+      /* 연속 탭 시 iOS 등에서 화면이 당겨지거나 줌되지 않게 게임 영역의
+         기본 터치 제스처만 막아요. 목록 스크롤과 다른 UI는 영향받지 않아요. */
+      ["touchmove", "gesturestart", "contextmenu"].forEach(function (type) {
+        $("stage").addEventListener(type, function (e) { e.preventDefault(); }, { passive: false });
+      });
+
+      function harvestFruit(e) {
         var v = clickValue();
         earn(v);
         state.clicks++;
@@ -2526,6 +2550,16 @@
         beep(520 + Math.random() * 160, 0.09, "triangle");
         maybeDropSkin();
         renderAll();
+      }
+
+      $("bigFruit").addEventListener("pointerdown", function (e) {
+        /* 포커스 스크롤·더블탭 줌 등 기본 동작 방지 (수확은 여기서 바로 처리) */
+        e.preventDefault();
+        harvestFruit.call(this, e);
+      });
+      /* 키보드(Enter/Space) 수확: pointerdown이 없는 click만 처리해 중복 방지 */
+      $("bigFruit").addEventListener("click", function (e) {
+        if (e.detail === 0) harvestFruit.call(this, e);
       });
 
       function buyGenerator(g) {
@@ -2654,6 +2688,7 @@
           scheduleGolden(false);
         }, 12000);
         btn.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
           e.stopPropagation();
           if (gone) return;
           gone = true;
